@@ -15,7 +15,7 @@ atlas-acceptance: AC-HOME-003
 
 | 确认项 | 确认口径 | 证据状态 | 证据指针 |
 |---|---|---|---|
-| 验收基准 AC-HOME-003 | 满足对应断言并经独立审查通过 | pending | N/A |
+| 验收基准 AC-HOME-003 | 满足对应断言并经独立审查通过 | verified | product/reviews/2026-11-21-impl-review-HOME-FOOTER/review.json |
 
 ## 3. 变更范围与完成定义
 - [ ] 代码实现完成，无多余未跟踪修改

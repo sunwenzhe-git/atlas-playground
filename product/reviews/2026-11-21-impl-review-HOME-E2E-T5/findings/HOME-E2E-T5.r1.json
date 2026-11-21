@@ -1,0 +1,77 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "PASS",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-E2E-T5",
+ "unit": "HOME-E2E-T5",
+ "round": 1,
+ "expected": 4,
+ "reviewed": 4,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [],
+ "checks": [
+  {
+   "id": "D1",
+   "level": "Minor",
+   "check": "maintainability",
+   "target": "site/index.html:36-36",
+   "detail": "主题切换 handler 仍维护 html 根上的 data-theme 属性（site/index.html:36 root.setAttribute('data-theme', theme)），但本轮 diff 已退役 html-root testid（site/index.html:1 移除 data-testid=\"html-root\"）并将观测点迁移至页脚（site/index.html:37 footer 镜像；product/e2e/cases/home.md:141-143；product/e2e/scripts/home.spec.ts:306-310）。当前仓内无任何消费者读取 html[data-theme]：样式驱动走 html.dark（site/index.html:4-5），AC-HOME-006 措辞只认根 dark class 与页脚镜像两点（product/prd/home-prd.md:56），用例/spec 亦不再断言根属性 ⇒ 根 data-theme 成为无消费的第三份主题表示，属退役观测设计的残留（§10.4 问二『无人消费的旋钮』判例形态）。本轮 diff 恰好重写该语句（拆出 var theme）却保留了无消费者的根写入。不阻断：后续清理可删除该行，或若意图作全站主题语义锚点则在 AC/CSS 中落实其消费点。",
+   "fingerprint": "fe5e44059cea8648",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  }
+ ],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "7efd1ccacb94f38af29d74d734ee9ae50bc650b0cb2780a2e13937febd1484dc",
+  "files": [
+   {
+    "path": "product/e2e/cases/home.md",
+    "status": "M",
+    "sha256": "abae17a78a1449fecb695213b8c7918df78e82d74d118350177a4796964c9807",
+    "size": 3869,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "product/e2e/scripts/home.spec.ts",
+    "status": "M",
+    "sha256": "4bc9c65f5913aeb35358cee931a3a579c8ed1bd2a584f7c93fac4a3e29a17a7c",
+    "size": 21131,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "product/prd/home-prd.md",
+    "status": "M",
+    "sha256": "8aec8c2620e8aa1bac68203a7d3dd62064cf8b8adfdb039366d6db69888a2b0a",
+    "size": 4868,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "637818322236a646fab9eba4ba03472b2fe8656b3b7a60553a6089b293c7086e",
+    "size": 2163,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  "product/e2e/cases/home.md",
+  "product/e2e/scripts/home.spec.ts",
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "selected_files": [
+  "product/e2e/cases/home.md",
+  "product/e2e/scripts/home.spec.ts",
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": []
+}

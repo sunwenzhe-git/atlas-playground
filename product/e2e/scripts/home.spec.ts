@@ -233,7 +233,7 @@ async function atlasDownload(page, tid, pattern, nth = 0) {
   expect(name, `下载文件名 ${name} 不匹配 ${pattern}`).toMatch(atlasGlob(pattern));
 }
 
-const ATLAS_ZS_home = {"url":"/","probes":[{"label":"E2E-HOME-001: text home-title 验收靶场","expr":"(async () => { const l = await tsVis(page, \"home-title\"); return l === null ? null : (await l.innerText()).trim() === \"验收靶场\"; })()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr html-root data-theme dark","expr":"(async () => (await page.getByTestId(\"html-root\").count()) > 0 && (await page.getByTestId(\"html-root\").first().getAttribute(\"data-theme\")) === \"dark\")()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr html-root data-theme light","expr":"(async () => (await page.getByTestId(\"html-root\").count()) > 0 && (await page.getByTestId(\"html-root\").first().getAttribute(\"data-theme\")) === \"light\")()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr html-root data-theme dark","expr":"(async () => (await page.getByTestId(\"html-root\").count()) > 0 && (await page.getByTestId(\"html-root\").first().getAttribute(\"data-theme\")) === \"dark\")()","kind":"plain","sampling":"rendered"}]};
+const ATLAS_ZS_home = {"url":"/","probes":[{"label":"E2E-HOME-001: text home-title 验收靶场","expr":"(async () => { const l = await tsVis(page, \"home-title\"); return l === null ? null : (await l.innerText()).trim() === \"验收靶场\"; })()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr home-footer data-theme dark","expr":"(async () => (await page.getByTestId(\"home-footer\").count()) > 0 && (await page.getByTestId(\"home-footer\").first().getAttribute(\"data-theme\")) === \"dark\")()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr home-footer data-theme light","expr":"(async () => (await page.getByTestId(\"home-footer\").count()) > 0 && (await page.getByTestId(\"home-footer\").first().getAttribute(\"data-theme\")) === \"light\")()","kind":"plain","sampling":"rendered"},{"label":"E2E-HOME-006: attr home-footer data-theme dark","expr":"(async () => (await page.getByTestId(\"home-footer\").count()) > 0 && (await page.getByTestId(\"home-footer\").first().getAttribute(\"data-theme\")) === \"dark\")()","kind":"plain","sampling":"rendered"}]};
 test('test_home__zero_step_baseline', async ({ page }) => {
   await atlasZeroStepBaseline(page, ATLAS_ZS_home);
 });
@@ -298,14 +298,14 @@ test("E2E-HOME-005 反馈表单提交确认", async ({ page }) => {
 
 test("E2E-HOME-006 暗色切换与复原", async ({ page }) => {
   //   - goto /\n//   - click home-theme-btn\n//   - click home-theme-btn\n//   - click home-theme-btn
-  //   - after:2 attr html-root data-theme dark # 第一次点击进入暗色\n//   - after:3 attr html-root data-theme light # 第二次点击复原（html 根初始无该属性，缺席态保证基线安全）\n//   - after:4 attr html-root data-theme dark # 第三次点击再入暗色：若第二步未复原则必为 light，判别复原真实发生
+  //   - after:2 attr home-footer data-theme dark # 第一次点击进入暗色（页脚为全站主题镜像，非操作控件）\n//   - after:3 attr home-footer data-theme light # 第二次点击复原\n//   - after:4 attr home-footer data-theme dark # 第三次点击再入暗色：若第二步未复原则必为 light，判别复原真实发生
   await page.goto('/');
-  await atlasAwaitAnyDeclared(page, ["home-theme-btn", "html-root"], ATLAS_WAIT_TIMEOUT_MS);
+  await atlasAwaitAnyDeclared(page, ["home-theme-btn", "home-footer"], ATLAS_WAIT_TIMEOUT_MS);
   await page.goto('/');
   await page.getByTestId('home-theme-btn').first().click({ force: true });
-  await expect(page.getByTestId('html-root').first()).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId('home-footer').first()).toHaveAttribute("data-theme", "dark");
   await page.getByTestId('home-theme-btn').first().click({ force: true });
-  await expect(page.getByTestId('html-root').first()).toHaveAttribute("data-theme", "light");
+  await expect(page.getByTestId('home-footer').first()).toHaveAttribute("data-theme", "light");
   await page.getByTestId('home-theme-btn').first().click({ force: true });
-  await expect(page.getByTestId('html-root').first()).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId('home-footer').first()).toHaveAttribute("data-theme", "dark");
 });

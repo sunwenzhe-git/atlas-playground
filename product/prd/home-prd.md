@@ -53,7 +53,7 @@ depends_on: 无
 | `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含版本标识与构建日期（具体字面量随版本走，见 HOME-R-003） | `HOME-R-003` | N/A |
 | `AC-HOME-004` | Given 页面已打开 / When 点击导航链接 / Then 三链接均可见且分别定位到 features/about/contact 段落 | `HOME-R-004` | N/A |
 | `AC-HOME-005` | Given 表单已填写姓名与留言 / When 点击提交按钮 / Then 确认文案可见 | `HOME-R-005` | N/A |
-| `AC-HOME-006` | Given 页面已打开 / When 点击主题按钮 / Then html 根元素含 dark class 且配色变暗；When 再点击 / Then dark class 移除复原 | `HOME-R-006` | N/A |
+| `AC-HOME-006` | Given 页面已打开 / When 点击主题按钮 / Then 全站进入暗色（html 根 dark class，页脚 data-theme=dark 为全站镜像观测点）；When 再点击 / Then 复原（data-theme=light） | `HOME-R-006` | N/A |
 
 #### 结构类 AC 清单
 
@@ -73,7 +73,7 @@ depends_on: 无
 | 版本 | 日期 | 变更内容及原因 | 影响 | 结论与后续 |
 |---|---|---|---|---|
 | 0.1.0 | 2026-10-25 | 首建开户 | E2E 用例 2 条新建 | 已收口 |
-| 0.1.1 | 2026-11-21 | 新增页脚版本行（自进化实验 T1） | home 域 +1 AC；E2E 用例随 T5 补 | 已收口（审查 PASS，2 low 当场修） |
-| 0.1.2 | 2026-11-21 | 新增顶部导航（自进化实验 T2） | home 域 +1 AC；E2E 用例随 T5 补 | 已收口（审查 PASS，1 low 当场修） |
-| 0.1.3 | 2026-11-21 | 新增反馈表单（自进化实验 T3） | home 域 +1 AC；E2E 用例随 T5 补 | 已收口（r2 复审核实修复；r5 终审 PASS） |
-| 0.1.4 | 2026-11-21 | 新增暗色模式切换（自进化实验 T4） | home 域 +1 AC；全局 PRD 功能范围同步；E2E 用例随 T5 补 | 已收口（r3 终审 PASS；版本字面量两轮修复） |
+| 0.1.1 | 2026-11-21 | 新增页脚版本行（自进化实验 T1） | home 域 +1 AC；E2E 用例已补（E2E-HOME-003） | 已收口（审查 PASS，2 low 当场修） |
+| 0.1.2 | 2026-11-21 | 新增顶部导航（自进化实验 T2） | home 域 +1 AC；E2E 用例已补（E2E-HOME-004） | 已收口（审查 PASS，1 low 当场修） |
+| 0.1.3 | 2026-11-21 | 新增反馈表单（自进化实验 T3） | home 域 +1 AC；E2E 用例已补（E2E-HOME-005） | 已收口（r2 复审核实修复；r5 终审 PASS） |
+| 0.1.4 | 2026-11-21 | 新增暗色模式切换（自进化实验 T4） | home 域 +1 AC；全局 PRD 功能范围同步；E2E 用例已补（E2E-HOME-006） | 已收口（r3 终审 PASS；版本字面量两轮修复） |

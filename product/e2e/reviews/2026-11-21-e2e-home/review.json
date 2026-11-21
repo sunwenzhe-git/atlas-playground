@@ -1,74 +1,447 @@
 {
-  "ok": true,
-  "status": "PASS",
-  "executed": true,
-  "root": ".",
-  "scope": "home#E2E-HOME-001,E2E-HOME-002,E2E-HOME-003,E2E-HOME-004,E2E-HOME-005,E2E-HOME-006",
-  "unit": "home",
-  "round": 3,
-  "expected": 6,
-  "reviewed": 6,
-  "budget_exceeded": false,
-  "checks": [
-    {"case": "E2E-HOME-001", "dimension": "D1", "verdict": "pass", "note": "text home-title 验收靶场 在零步初始态不成立（初始 h1 为「加载中…」，site/index.html:12），仅由 click home-cta-btn 派生（onclick 改 textContent，:13）；处理器失效即红。无同控件回读（点击在 cta-btn、断言在 title，R11 不涉）。可证伪。"},
-    {"case": "E2E-HOME-001", "dimension": "D4", "verdict": "pass", "note": "非持久化写（纯前端文案改态，无 create/save/delete 语义），R2 不适用。"},
-    {"case": "E2E-HOME-001", "dimension": "D6", "verdict": "pass", "note": "click home-cta-btn 由 text/visible home-title 观测；goto 为导航步，由页内断言承接。无零断言动作步。"},
-    {"case": "E2E-HOME-001", "dimension": "D2", "verdict": "pass", "note": "操作 home-cta-btn，断言落 home-title——不同真相源（R3 异源）；断言并非全落被操作控件，机器子门不触发。"},
-    {"case": "E2E-HOME-001", "dimension": "D3", "verdict": "pass", "note": "文案改态类：R4 在 R9 下自动成立（新值断言初始不成立即证新值≠初值，契约明示无需再断言旧值）；intent 已显式记录前值「加载中…」。"},
-    {"case": "E2E-HOME-001", "dimension": "D5", "verdict": "suspicious", "note": "visible home-title 在零步初始态已成立（h1 常驻可见、无隐藏，site/index.html:12；AC 侧 HOME-R-001 亦证标题初始在场）——按 §12.2 约束只标「可疑」不判违反，证明权在运行期零步基线门，预期基线将点名该行（届时删行或补 initial: 理由）。text home-title 验收靶场 初始不成立，无嫌疑。"},
-    {"case": "E2E-HOME-001", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-001 Then「标题文案为『验收靶场』」可逐字读出 text home-title 验收靶场。"},
-    {"case": "E2E-HOME-001", "dimension": "D8", "verdict": "pass", "note": "「验收靶场」取自 AC Then / HOME-R-002，与实现 onclick 字面量一致（site/index.html:13），为渲染后可见文案。"},
-    {"case": "E2E-HOME-001", "dimension": "FORM", "verdict": "pass", "note": "字段齐套（id/intent/pages/precondition/step/expected/testid/落点）；动词 goto/click/text/visible 均在词表；落点 site/index.html 内两 tid 均可解析；无前缀/锚形态问题。"},
-
-    {"case": "E2E-HOME-002", "dimension": "D1", "verdict": "pass", "note": "visible home-panel 初始不成立（hidden 属性，site/index.html:14），仅由 click 派生（onclick 置 hidden=false，:13）。可证伪。"},
-    {"case": "E2E-HOME-002", "dimension": "D4", "verdict": "pass", "note": "非持久化写（前端 hidden 布尔翻转），R2 不适用。"},
-    {"case": "E2E-HOME-002", "dimension": "D6", "verdict": "pass", "note": "click 由 visible home-panel 观测。"},
-    {"case": "E2E-HOME-002", "dimension": "D2", "verdict": "pass", "note": "操作 home-cta-btn，断言落 home-panel——异源。"},
-    {"case": "E2E-HOME-002", "dimension": "D3", "verdict": "pass", "note": "展开类：初始端（隐藏）由 R9 零步基线承接（断言初始不成立），终态可见即后值端；R4 形态满足。"},
-    {"case": "E2E-HOME-002", "dimension": "D5", "verdict": "pass", "note": "home-panel 初始隐藏 ⇒ 断言初始不成立，不可疑。"},
-    {"case": "E2E-HOME-002", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-002 Then「home-panel 可见」逐字读出 visible home-panel。"},
-    {"case": "E2E-HOME-002", "dimension": "D8", "verdict": "pass", "note": "无文案字面量断言，N/A。"},
-    {"case": "E2E-HOME-002", "dimension": "FORM", "verdict": "pass", "note": "字段齐套；动词 goto/click/visible 在词表；落点可解析。"},
-
-    {"case": "E2E-HOME-003", "dimension": "D1", "verdict": "pass", "note": "结构类用例（expected 全 initial:）：断言对结构事实可证伪——页脚缺「版本」或「构建」token 即红（site/index.html:30「版本 0.1.4 · 构建 2026-11-21」两 token 均在）。零证据用例仅挂 AC-HOME-003，该 AC 已登记于 PRD「结构类 AC 清单」（页脚常驻骨架、无交互参与），合规。"},
-    {"case": "E2E-HOME-003", "dimension": "D4", "verdict": "pass", "note": "无写动作（唯一 step 为 goto），R2 不适用。"},
-    {"case": "E2E-HOME-003", "dimension": "D6", "verdict": "pass", "note": "唯一 step 为 goto，由三条 initial: 断言观测页面骨架，无零断言动作。"},
-    {"case": "E2E-HOME-003", "dimension": "D2", "verdict": "pass", "note": "无交互控件；被测属性即 home-footer 结构自身，N/A。"},
-    {"case": "E2E-HOME-003", "dimension": "D3", "verdict": "pass", "note": "非编辑/切换类，R4 N/A。"},
-    {"case": "E2E-HOME-003", "dimension": "D5", "verdict": "pass", "note": "三条断言全部 initial: 前缀且行尾均带 # 中文理由（页面常驻骨架/结构类 AC-HOME-003）——显式豁免通道，形态合规。"},
-    {"case": "E2E-HOME-003", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-003 Then「页脚含版本标识与构建日期」：contains home-footer 版本 + contains home-footer 构建 两半均读出。"},
-    {"case": "E2E-HOME-003", "dimension": "D8", "verdict": "pass", "note": "token「版本」「构建」为页脚渲染文案子串，取自 AC Then 与 HOME-R-003；AC 明示「具体字面量随版本走」，不锚定 0.1.4 属 AC 口径内取材，非文案漂移。"},
-    {"case": "E2E-HOME-003", "dimension": "FORM", "verdict": "pass", "note": "动词 visible/contains 在词表；initial: 三行均带 # 理由；零证据 ⇒ 仅挂结构类 AC-HOME-003（清单已登记）。step 仅 goto 属结构类用例固有形态，知悉即可。"},
-
-    {"case": "E2E-HOME-004", "dimension": "D1", "verdict": "pass", "note": "结构类用例（expected 全 initial:）：六条断言对结构事实可证伪——链接缺失或 href 指错即红（site/index.html:9 href=#features/#about/#contact，与断言一致）。零证据用例仅挂 AC-HOME-004，该 AC 已登记结构类清单（词表无滚动/定位断言），合规。"},
-    {"case": "E2E-HOME-004", "dimension": "D4", "verdict": "pass", "note": "无写动作，R2 不适用。"},
-    {"case": "E2E-HOME-004", "dimension": "D6", "verdict": "pass", "note": "唯一 step 为 goto，由六条 initial: 断言观测导航结构。"},
-    {"case": "E2E-HOME-004", "dimension": "D2", "verdict": "pass", "note": "无交互动作；被测属性即导航链接结构自身，N/A。"},
-    {"case": "E2E-HOME-004", "dimension": "D3", "verdict": "pass", "note": "非编辑/切换类，R4 N/A。"},
-    {"case": "E2E-HOME-004", "dimension": "D5", "verdict": "pass", "note": "六条断言全部 initial: 前缀且均带 # 理由（导航链接为常驻结构/链接指向为初始态结构事实），豁免通道合规。"},
-    {"case": "E2E-HOME-004", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-004 Then「三链接均可见且分别定位到 features/about/contact 段落」：可见半边由三条 visible 读出；「定位」半边因现行动词词表无滚动/定位断言，以三条 href 指向为最近似结构读出——该降级已由 PRD 结构类清单显式登记（运行期观测面缺失），非就近凑挂。"},
-    {"case": "E2E-HOME-004", "dimension": "D8", "verdict": "pass", "note": "无可见文案断言；href 期望值 \"#features\"/\"#about\"/\"#contact\" 剥引号后与实现字面（site/index.html:9）逐字一致，锚点段落 id=features/about/contact 在实现在场（:15-17）。"},
-    {"case": "E2E-HOME-004", "dimension": "FORM", "verdict": "pass", "note": "字段齐套；动词 goto/visible/attr 在词表；initial: 六行均带 # 理由；零证据仅挂结构类 AC-HOME-004。本轮核证 href 值段双引号转义：三行值段 \"#features\"/\"#about\"/\"#contact\" 以成对双引号包裹，# 处于引号内不被行内注释语义剥除（round 2 FORM warn 的截断风险就此消除），剥引号后即属性值、与实现一致——转义正确。"},
-
-    {"case": "E2E-HOME-005", "dimension": "D1", "verdict": "pass", "note": "visible home-feedback-confirm 初始不成立（hidden 属性，site/index.html:22），仅由 click home-feedback-submit 派生（监听器置 hidden=false，:25-27）。可证伪；无 value 回读断言，R11 不涉。"},
-    {"case": "E2E-HOME-005", "dimension": "D4", "verdict": "pass", "note": "HOME-R-005 明示「纯前端，无网络请求、不落库」——非持久化写（R2 例外③会话内短暂态）；refresh 会重置 confirm 态，强加刷新复断言反而错误。"},
-    {"case": "E2E-HOME-005", "dimension": "D6", "verdict": "pass", "note": "click submit 由 visible confirm 观测；两个 fill 为 AC Given 构造步骤（「表单已填写姓名与留言」），其直接回读被 R11 同控件回读禁令禁止（fill 什么读什么=恒真），故不存在合法直接观测面，不属零断言缺陷——fill 的可观测后果经提交后 confirm 呈现。"},
-    {"case": "E2E-HOME-005", "dimension": "D2", "verdict": "pass", "note": "操作 name/message/submit 三控件，断言落 home-feedback-confirm——异源；机器子门不触发。"},
-    {"case": "E2E-HOME-005", "dimension": "D3", "verdict": "pass", "note": "非编辑/切换取值类，R4 N/A。"},
-    {"case": "E2E-HOME-005", "dimension": "D5", "verdict": "pass", "note": "confirm 初始隐藏 ⇒ 断言初始不成立，不可疑。"},
-    {"case": "E2E-HOME-005", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-005 Then「确认文案可见」读出 visible home-feedback-confirm；Given 填写由两步 fill 承载。"},
-    {"case": "E2E-HOME-005", "dimension": "D8", "verdict": "pass", "note": "填充值「张三/测试留言」为输入类值（§5.7 输入类字面量合法，非存在类编造）；expected 无文案字面量。"},
-    {"case": "E2E-HOME-005", "dimension": "FORM", "verdict": "pass", "note": "字段齐套；动词 goto/fill/click/visible 在词表；四个 tid 落点均可解析。"},
-
-    {"case": "E2E-HOME-006", "dimension": "D1", "verdict": "pass", "note": "三条 after 锚断言在零步初始态均不成立（html 根初始无 data-theme 属性，site/index.html:1 ⇒ attr 取空 ≠ dark/light），全部由三次 click 派生（监听器 :32-36 每次 toggle 并同步 setAttribute）；任一次 toggle 失效即红。非恒真。"},
-    {"case": "E2E-HOME-006", "dimension": "D4", "verdict": "pass", "note": "前端态切换非持久化写；AC-HOME-006 无持久化主张，R2 不适用。"},
-    {"case": "E2E-HOME-006", "dimension": "D6", "verdict": "pass", "note": "三次 click 分别由 after:2/after:3/after:4 锚定观测——goto 计 step 1，锚 2/3/4 恰对三次点击后时点，一一对应，无零断言动作。"},
-    {"case": "E2E-HOME-006", "dimension": "D2", "verdict": "pass", "note": "操作 home-theme-btn，断言落 html-root——异源；机器子门不触发。"},
-    {"case": "E2E-HOME-006", "dimension": "D3", "verdict": "pass", "note": "切换类前后两端齐备：after:2 dark（进入）/ after:3 light（复原）/ after:4 dark（再入）。若第二次点击未复原，after:3 必见 dark ⇒ 红；若第三次失效，after:4 必见 light ⇒ 红——复原被真实判别。初始端（属性缺席）由零步基线承接，注释已言明。"},
-    {"case": "E2E-HOME-006", "dimension": "D5", "verdict": "pass", "note": "三条锚定断言初始均不成立（data-theme 初始缺席，与 site/index.html:1 相符，注释「缺席态保证基线安全」与实然一致）；锚定断言不属豁免通道、必参与零步基线，均不成立 ⇒ 不可疑。"},
-    {"case": "E2E-HOME-006", "dimension": "D7", "verdict": "pass", "note": "AC-HOME-006 Then「html 根含 dark class…再点击 dark class 移除复原」。用例断言与 class 由同一监听器同步维护的 data-theme（toggle 与 setAttribute 同点执行、值由 classList.contains('dark') 派生，site/index.html:32-36，锁定 1:1 等价）。且 class 移除断言只能写 attr html-root class \"\"（D116 缺席形态），其在零步初始态即成立（初始无 class）会撞 R9 锚断言禁制——data-theme=light 是基线安全的干净编码。判定 Then 可读出。"},
-    {"case": "E2E-HOME-006", "dimension": "D8", "verdict": "pass", "note": "dark/light 为结构属性值（非可见文案，R5 不涉）；与实现 setAttribute 字面一致（site/index.html:35）。"},
-    {"case": "E2E-HOME-006", "dimension": "FORM", "verdict": "pass", "note": "after:N 三条 N∈{2,3,4} 均为正整数且 ≤ step 数 4，goto 计 step 1；锚不与 initial:/unchanged: 叠写；动词 click/attr 在词表；字段齐套；两 tid 落点可解析。"}
-  ],
-  "other": []
+ "ok": true,
+ "status": "PASS",
+ "executed": true,
+ "root": ".",
+ "scope": "home#E2E-HOME-001,E2E-HOME-002,E2E-HOME-003,E2E-HOME-004,E2E-HOME-005,E2E-HOME-006",
+ "unit": "home",
+ "round": 4,
+ "expected": 6,
+ "reviewed": 6,
+ "budget_exceeded": false,
+ "checks": [
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "text home-title 验收靶场 在零步初始态不成立（初始 h1 为「加载中…」，site/index.html:12），仅由 click home-cta-btn 派生（onclick 改 textContent，:13）；处理器失效即红。无同控件回读（操作在 cta-btn、断言在 title，R11 不涉）。可证伪。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "非持久化写（纯前端文案改态，无 create/save/delete 语义），R2 不适用。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "click home-cta-btn 由 text/visible home-title 观测；goto 为导航步，由页内断言承接。无零断言动作步。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "操作 home-cta-btn，断言落 home-title——不同真相源（R3 异源）；断言并非全落被操作控件，机器子门不触发。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "文案改态类：R4 在 R9 下自动成立（新值断言初始不成立即证新值≠初值，契约明示无需再断言旧值）；intent 已显式记录前值「加载中…」。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D5",
+   "verdict": "suspicious",
+   "note": "visible home-title 在零步初始态已成立（h1 常驻可见、无隐藏，site/index.html:12；AC 侧 HOME-R-001 亦证标题初始在场）——按 §12.2 约束只标「可疑」不判违反，证明权在运行期零步基线门，预期基线将点名该行（届时删行或补 initial: 理由）。text home-title 验收靶场 初始不成立，无嫌疑。round 3 同标记沿用（用例未变更）。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "AC-HOME-001 Then「标题文案为『验收靶场』」可逐字读出 text home-title 验收靶场。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "「验收靶场」取自 AC Then / HOME-R-002，与实现 onclick 字面量一致（site/index.html:13），为渲染后可见文案。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-001",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "字段齐套（id/intent/pages/precondition/step/expected/testid/落点）；动词 goto/click/text/visible 均在词表；落点 site/index.html 内两 tid 均可解析；无前缀/锚形态问题。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "visible home-panel 初始不成立（hidden 属性，site/index.html:14），仅由 click 派生（onclick 置 hidden=false，:13）。可证伪。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "非持久化写（前端 hidden 布尔翻转），R2 不适用。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "click 由 visible home-panel 观测。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "操作 home-cta-btn，断言落 home-panel——异源。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "展开类：初始端（隐藏）由 R9 零步基线承接（断言初始不成立），终态可见即后值端；R4 形态满足。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D5",
+   "verdict": "pass",
+   "note": "home-panel 初始隐藏 ⇒ 断言初始不成立，不可疑（两趟取样下亦不恒真：home-panel 为动作展开面板、未标 data-atlas-panel）。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "AC-HOME-002 Then「home-panel 可见」逐字读出 visible home-panel。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "无文案字面量断言，N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-002",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "字段齐套；动词 goto/click/visible 在词表；落点可解析。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "结构类用例（expected 全 initial:）：断言对结构事实可证伪——页脚缺「版本」或「构建」token 即红（site/index.html:30「版本 0.1.4 · 构建 2026-11-21」两 token 均在）。零证据用例仅挂 AC-HOME-003，该 AC 已登记于 PRD「结构类 AC 清单」（页脚常驻骨架、无交互参与），合规。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "无写动作（唯一 step 为 goto），R2 不适用。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "唯一 step 为 goto，由三条 initial: 断言观测页面骨架，无零断言动作。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "无交互控件；被测属性即 home-footer 结构自身，N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "非编辑/切换类，R4 N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D5",
+   "verdict": "pass",
+   "note": "三条断言全部 initial: 前缀且行尾均带 # 中文理由（页面常驻骨架/结构类 AC-HOME-003）——显式豁免通道，形态合规。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "AC-HOME-003 Then「页脚含版本标识与构建日期」：contains home-footer 版本 + contains home-footer 构建 两半均读出。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "token「版本」「构建」为页脚渲染文案子串，取自 AC Then 与 HOME-R-003；AC 明示「具体字面量随版本走」，不锚定 0.1.4 属 AC 口径内取材，非文案漂移。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-003",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "动词 visible/contains 在词表；initial: 三行均带 # 理由；零证据 ⇒ 仅挂结构类 AC-HOME-003（清单已登记）。step 仅 goto 属结构类用例固有形态，知悉即可。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "结构类用例（expected 全 initial:）：六条断言对结构事实可证伪——链接缺失或 href 指错即红（site/index.html:9 href=#features/#about/#contact，与断言一致）。零证据用例仅挂 AC-HOME-004，该 AC 已登记结构类清单（词表无滚动/定位断言），合规。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "无写动作，R2 不适用。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "唯一 step 为 goto，由六条 initial: 断言观测导航结构。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "无交互动作；被测属性即导航链接结构自身，N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "非编辑/切换类，R4 N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D5",
+   "verdict": "pass",
+   "note": "六条断言全部 initial: 前缀且均带 # 理由（导航链接为常驻结构/链接指向为初始态结构事实），豁免通道合规。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "AC-HOME-004 Then「三链接均可见且分别定位到 features/about/contact 段落」：可见半边由三条 visible 读出；「定位」半边因现行动词词表无滚动/定位断言，以三条 href 指向为最近似结构读出——该降级已由 PRD 结构类清单显式登记（运行期观测面缺失），非就近凑挂。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "无可见文案断言；href 期望值 \"#features\"/\"#about\"/\"#contact\" 剥引号后与实现字面（site/index.html:9）逐字一致，锚点段落 id=features/about/contact 在实现在场（:15-17）。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-004",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "字段齐套；动词 goto/visible/attr 在词表；initial: 六行均带 # 理由；零证据仅挂结构类 AC-HOME-004；href 值段成对双引号包裹，# 处引号内不被行内注释语义剥除，转义正确。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "visible home-feedback-confirm 初始不成立（hidden 属性，site/index.html:22），仅由 click home-feedback-submit 派生（监听器置 hidden=false，:25-27）。可证伪；无 value 回读断言，R11 不涉。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "HOME-R-005 明示「纯前端，无网络请求、不落库」——非持久化写（R2 例外③会话内短暂态）；refresh 会重置 confirm 态，强加刷新复断言反而错误。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "click submit 由 visible confirm 观测；两个 fill 为 AC Given 构造步骤（「表单已填写姓名与留言」），其直接回读被 R11 同控件回读禁令禁止（fill 什么读什么=恒真），故不存在合法直接观测面，不属零断言缺陷——fill 的可观测后果经提交后 confirm 呈现。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "操作 name/message/submit 三控件，断言落 home-feedback-confirm——异源；机器子门不触发。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "非编辑/切换取值类，R4 N/A。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D5",
+   "verdict": "pass",
+   "note": "confirm 初始隐藏 ⇒ 断言初始不成立，不可疑。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "AC-HOME-005 Then「确认文案可见」读出 visible home-feedback-confirm；Given 填写由两步 fill 承载。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "填充值「张三/测试留言」为输入类值（§5.7 输入类字面量合法，非存在类编造）；expected 无文案字面量。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-005",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "字段齐套；动词 goto/fill/click/visible 在词表；四个 tid 落点均可解析。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D1",
+   "verdict": "pass",
+   "note": "【本轮变更①复审】三条 after 锚断言 attr home-footer data-theme dark/light 在零步初始态均不成立（页脚初始无 data-theme 属性，site/index.html:30 ⇒ 属性缺席取空 ≠ 非空期望），全部由三次 click 派生；任一次 toggle 失效则属性缺席或值错即红。观测代理有效性核实：同一点击监听器（:32-38）内同步写 html 根 data-theme（:36）与页脚 data-theme（:37）——原子同步，页脚观测 ≡ 根主题态。序列判别力：after:3 light 红于「第二次未复原」；after:4 dark 红于「第三次前仍 dark（复原未真发生）」。可证伪、非恒真。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D4",
+   "verdict": "pass",
+   "note": "前端态切换非持久化写（实现无落库），R2 例外③（会话内短暂态）；AC-HOME-006 无持久化主张。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D6",
+   "verdict": "pass",
+   "note": "goto 计 step 1，三次 click 分别由 after:2/after:3/after:4 锚定观测——一一对应，无零断言动作步。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D2",
+   "verdict": "pass",
+   "note": "【本轮变更①复审】操作 home-theme-btn，断言落 home-footer——异源（R3）：页脚为非操作控件（本用例未对其实施任何交互动作，R11 机器子门不触发）。迁移动机核实：html 根无页前缀（「html」不属任何页面，且实现在 html 根上无 data-testid），分页双向集合门判「抽取源无」；home-footer 页前缀 home- 属抽取源且为本片既有应然 id——迁移后 D2 同时满足、testid 双向集合闭合。判定正确。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D3",
+   "verdict": "pass",
+   "note": "切换类前后两端齐备：after:2 dark（进入）/ after:3 light（复原）/ after:4 dark（再入）。若第二次点击未复原，after:3 必见 dark ⇒ 红；若第三次失效或复原未真发生，after:4 必见 light ⇒ 红——复原被真实判别。初始端（属性缺席）由零步基线承接，注释已言明。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D5",
+   "verdict": "pass",
+   "note": "【本轮变更①复审】页脚初始无 data-theme 属性（site/index.html:30 缺席态，已对实现核实）⇒ 三条锚定断言在零步基线均不成立（缺席取空 ⇒ 非空期望红）——锚定断言不属豁免通道、必参与零步基线，均不成立 ⇒ 不可疑。缺席态保证 after 锚基线安全，与分片注释声明一致。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D7",
+   "verdict": "pass",
+   "note": "【本轮变更②复审】AC-HOME-006（本轮措辞）Then「全站进入暗色（html 根 dark class，页脚 data-theme=dark 为全站镜像观测点）；再点击 Then 复原（data-theme=light）」——Then 直接由页脚镜像断言读出（dark→light），观测点与 AC 命名的镜像逐字对应，round 3 需借 handler 等价性论证的绕行不再需要。第三次点击 dark 为「可复原」语义的加强观测（复原后可再次切换），不越 AC 边界。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "D8",
+   "verdict": "pass",
+   "note": "dark/light 为结构属性值（非可见文案，R5 不涉）；与 AC-HOME-006 字面（data-theme=dark / data-theme=light）逐字对齐，与实现 setAttribute 字面一致（site/index.html:36-37）。",
+   "level": "Minor",
+   "rollback": "e2e"
+  },
+  {
+   "case": "E2E-HOME-006",
+   "dimension": "FORM",
+   "verdict": "pass",
+   "note": "【本轮变更①复审】after:N 三条 N∈{2,3,4} 均为正整数且 ≤ step 数 4（goto 计 step 1）；锚不与 initial:/unchanged: 叠写；动词 goto/click/attr 在词表；字段齐套；testid 清单 home-theme-btn/home-footer 落点均可解析；页脚初始无 data-theme 属性已对实现核实（:30）——变更两处的形态面全部核证。",
+   "level": "Minor",
+   "rollback": "e2e"
+  }
+ ],
+ "other": []
 }

@@ -138,13 +138,13 @@ step:
   - click home-theme-btn
   - click home-theme-btn
 expected:
-  - after:2 attr html-root data-theme dark # 第一次点击进入暗色
-  - after:3 attr html-root data-theme light # 第二次点击复原（html 根初始无该属性，缺席态保证基线安全）
-  - after:4 attr html-root data-theme dark # 第三次点击再入暗色：若第二步未复原则必为 light，判别复原真实发生
+  - after:2 attr home-footer data-theme dark # 第一次点击进入暗色（页脚为全站主题镜像，非操作控件）
+  - after:3 attr home-footer data-theme light # 第二次点击复原
+  - after:4 attr home-footer data-theme dark # 第三次点击再入暗色：若第二步未复原则必为 light，判别复原真实发生
 testid:
   - home-theme-btn
-  - html-root
+  - home-footer
 落点:
   - home-theme-btn site/index.html
-  - html-root site/index.html
+  - home-footer site/index.html
 ```
