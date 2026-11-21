@@ -5,7 +5,7 @@
 **影响业务域**：`通用`
 
 <!-- ATLAS:START -->
-atlas-acceptance: none
+atlas-acceptance: AC-HOME-003,AC-HOME-004,AC-HOME-005,AC-HOME-006
 <!-- ATLAS:END -->
 
 ## 1. 任务背景与目标
