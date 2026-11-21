@@ -1,0 +1,47 @@
+{
+ "schema_version": 1,
+ "unit": "HOME-FEEDBACK",
+ "latest_round": 7,
+ "rounds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "prior_relevant": 2,
+ "carried": [],
+ "resolved": [
+  {
+   "prior_round": 1,
+   "fingerprint": "b1391b6c265b5064",
+   "level": "Major",
+   "target": "product/prd/home-prd.md:41-41",
+   "via": "resolves@r4",
+   "status": "fixed",
+   "declared_in_round": 4
+  }
+ ],
+ "unaccounted": [
+  {
+   "prior_round": 3,
+   "fingerprint": "bd3545f6288cbca5",
+   "level": "Major",
+   "target": "product/reviews/2026-11-21-impl-review-HOME-FEEDBACK/findings/HOME-FEEDBACK.r1.json:39-49"
+  }
+ ],
+ "premise_required": [],
+ "level_downgraded": [],
+ "unknown_resolves": [],
+ "invalid_resolves": [],
+ "scope_drift": [],
+ "scope_drift_accepted": [],
+ "warnings": [
+  "prior fingerprint 重复：b1391b6c265b5064（round 2）",
+  "prior fingerprint 重复：bd3545f6288cbca5（round 4）",
+  "中间轮有 1 个指纹匹配不到任何义务（历史冗余声明或指纹写错）：['492865cc4c4f36cf']"
+ ],
+ "status": "WARN"
+}

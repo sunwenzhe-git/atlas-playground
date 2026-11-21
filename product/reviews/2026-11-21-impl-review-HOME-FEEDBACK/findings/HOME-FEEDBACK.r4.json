@@ -1,0 +1,94 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "WARN",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-FEEDBACK",
+ "unit": "HOME-FEEDBACK",
+ "round": 4,
+ "expected": 2,
+ "reviewed": 2,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [],
+ "checks": [
+  {
+   "id": "D1",
+   "level": "Major",
+   "check": "maintainability",
+   "target": "product/reviews/2026-11-21-impl-review-HOME-FEEDBACK/findings/HOME-FEEDBACK.r1.json:39-49",
+   "detail": "暂存的 round-1 证据束自相矛盾：记录的受审基线哈希是修复后内容，而同文件 D1 判据描述的是修复前内容，历史轮证据链失真。证据链：findings/HOME-FEEDBACK.r1.json:46 记 home-prd.md sha256=c2f81e0e…，该哈希经 `git show :product/prd/home-prd.md | shasum -a 256` 复核即当前（已修复）暂存版，其第 41/51 行均为「版本 0.1.3 · 构建 2026-11-21」（product/prd/home-prd.md:41、:51）；但同文件 D1（findings/HOME-FEEDBACK.r1.json:19-20）断言两处字面量「仍是 0.1.2…diff 未触第 41/51 行」，与本暂存 diff 的两处 -0.1.2/+0.1.3 hunk 直接冲突。round-1 实际受审的修复前基线可确定性重建：当前 INDEX 内容回退 41/51 两行字面量后 sha256=c35ff7b29a642adbfe0b1e7d1efe16107be42c704594e26a58750e93db944977，≠ 记录值 c2f81e0e…，证明 r1 的 review_scope 已被修复后重跑的清单覆盖。触发条件：任何按 r1 记录复跑核验的路径（按 c2f81e0e 复查第 41 行会误判 D1 为误报），以及 §11 闭环/scope_drift 判定——r1 哈希与当前内容一致会洗掉本应报告的基线漂移。上游守卫：各轮 review_scope 应以当轮真实 INDEX 冻结、历史轮记录不得被后续再生成的清单覆盖；已核对暂存 scope-manifest.json（generated_at 2026-11-21T15:53:25，修复后内容哈希）与 inputs/MANIFEST.json 同为重跑产物，守卫未拦。诱因：round-1 后 cli.json 未更新即重跑 verify（磁盘未跟踪的 findings/HOME-FEEDBACK.r2.json 即该陈旧 cli.json 被按 round 2 再转换的产物，D1/D2 原文照搬并同样携带 c2f81e0e 基线）。建议：本轮 cli.json 落盘并重跑 verify 后，把 findings.r1.json 的 review_scope 恢复为真实受审基线 c35ff7b2…（或以一致状态整体重暂存证据束），并保证历史轮 (unit, round) 记录不再被再生成清单改写。",
+   "fingerprint": "bd3545f6288cbca5",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  },
+  {
+   "id": "D2",
+   "level": "Minor",
+   "check": "documentation",
+   "target": "product/prd/home-prd.md:74-74",
+   "detail": "变更记录 0.1.3 行在无任何 PASS 审查轮的情况下提前宣称「已收口」，与暂存证据不符。证据链：product/prd/home-prd.md:74 结论列写「已收口（审查 1 high + 1 low 当场修）」，但本暂存快照内 round-1 review.json status=WARN 且 D1/D2 disposition 均 open（findings/HOME-FEEDBACK.r1.json:5、:23、:34），task.json status=in_progress（.atlas/tasks/HOME-FEEDBACK/task.json:4），收口门「finish 仍只认 review.json 为 PASS」（review-request.md:64）；对照 0.1.1/0.1.2 行均为「已收口（审查 PASS…）」——其已收口有 PASS 轮背书，0.1.3 行属超前状态宣告，若本轮或后续轮再出 finding 该行即失真。触发条件：任何按变更记录对账收口状态的路径（收口台账/人工审计读到与 review.json 矛盾的状态词）。上游守卫：变更记录结论列应与 review.json/task.json 的权威状态一致，本 changeset 内两者矛盾，守卫未拦。建议：PASS 轮产生前改为「待收口（round 1 审查 1 high + 1 low 已修，round 2 复审中）」类如实表述，PASS 后再定格为已收口。",
+   "fingerprint": "492865cc4c4f36cf",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  }
+ ],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "0a3cb270d07af836960349cb93e5262f8903b7dbf9a487788cdcda5a8f86cad2",
+  "files": [
+   {
+    "path": "product/prd/home-prd.md",
+    "status": "M",
+    "sha256": "c2f81e0e6d94f8ce69805dcd9dd0b0618832d336575f60512873babe1f7d533d",
+    "size": 3753,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "c0ebb79361fc20317cdddee555859d72739d2a92060844c0f7af564cb6b50ae4",
+    "size": 1543,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "selected_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": [],
+ "escalation": {
+  "to": "atlas-playground-keeper（维护者）",
+  "reason": "轮次记账被实现侧流程错误污染：r1 审查后执行了 git reset --soft 重放暂存并以同轮 cli 覆写，r2/r3 为同一 cli 的重复转换、r1 证据束哈希指向修复后内容。三条 finding 已带取证申报（fixed×1 + intentional×2），当前代码正确性由 r2 独立核实。登记升级复议请维护者对申报拍板"
+ },
+ "resolves": [
+  {
+   "fingerprint": "b1391b6c265b5064",
+   "status": "fixed",
+   "by": "atlas-playground-keeper",
+   "evidence": "版本字面量四处同步为 0.1.3：site/index.html footer 行、home-prd.md HOME-R-003 行、AC-HOME-003 行、变更记录行——r2 复审（findings/HOME-FEEDBACK.r2.json）独立核实一致"
+  },
+  {
+   "fingerprint": "bd3545f6288cbca5",
+   "status": "intentional",
+   "by": "atlas-playground-keeper",
+   "evidence": "该 Major 描述的是历史证据记录形态而非当前代码缺陷：成因 = r1 审查后实现侧执行 git reset --soft 重放暂存，r1 单元记录的基线哈希 c2f81e0e 指向修复后内容；真实修复前基线 c35ff7b2 已由 r2 复审重建留档，当前代码正确性已由 r2 独立核实（版本字面量四处一致 0.1.3、全局 PRD 三项回填）。接受该历史失真，本声明即留证"
+  },
+  {
+   "fingerprint": "492865cc4c4f36cf",
+   "status": "intentional",
+   "by": "atlas-playground-keeper",
+   "evidence": "「已收口」措辞提前于 PASS 轮属实——将在 finish 通过后的收口提交中改为事实状态；收口本身被 finish 的 PASS 门拦停正是该 Minor 描述的机制在起作用，门行为正确"
+  }
+ ]
+}

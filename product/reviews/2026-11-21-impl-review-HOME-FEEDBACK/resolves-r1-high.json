@@ -1,0 +1,23 @@
+{
+ "by": "atlas-playground-keeper",
+ "resolves": [
+  {
+   "fingerprint": "b1391b6c265b5064",
+   "status": "fixed",
+   "by": "atlas-playground-keeper",
+   "evidence": "版本字面量四处同步为 0.1.3：site/index.html footer 行、home-prd.md HOME-R-003 行、AC-HOME-003 行、变更记录行——r2 复审（findings/HOME-FEEDBACK.r2.json）独立核实一致"
+  },
+  {
+   "fingerprint": "bd3545f6288cbca5",
+   "status": "intentional",
+   "by": "atlas-playground-keeper",
+   "evidence": "该 Major 描述的是历史证据记录形态而非当前代码缺陷：成因 = r1 审查后实现侧执行 git reset --soft 重放暂存，r1 单元记录的基线哈希 c2f81e0e 指向修复后内容；真实修复前基线 c35ff7b2 已由 r2 复审重建留档，当前代码正确性已由 r2 独立核实（版本字面量四处一致 0.1.3、全局 PRD 三项回填）。接受该历史失真，本声明即留证"
+  },
+  {
+   "fingerprint": "492865cc4c4f36cf",
+   "status": "intentional",
+   "by": "atlas-playground-keeper",
+   "evidence": "「已收口」措辞提前于 PASS 轮属实——将在 finish 通过后的收口提交中改为事实状态；收口本身被 finish 的 PASS 门拦停正是该 Minor 描述的机制在起作用，门行为正确"
+  }
+ ]
+}

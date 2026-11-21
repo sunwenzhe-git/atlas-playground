@@ -1,0 +1,70 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "WARN",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-FEEDBACK",
+ "unit": "HOME-FEEDBACK",
+ "round": 2,
+ "expected": 2,
+ "reviewed": 2,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [],
+ "checks": [
+  {
+   "id": "D1",
+   "level": "Major",
+   "check": "bug",
+   "target": "product/prd/home-prd.md:41-41",
+   "detail": "版本升级只同步了一处消费点，判据与实现自相矛盾。证据链：本次 diff 把页脚改为「版本 0.1.3 · 构建 2026-11-21」（site/index.html:24）并把 PRD version 升到 0.1.3（product/prd/home-prd.md:7），但 HOME-R-003（product/prd/home-prd.md:41）与 AC-HOME-003（product/prd/home-prd.md:51）硬编码字面量仍是「版本 0.1.2 · 构建 2026-11-21」，且 R-003 括注「版本随 PRD 版本走」与本行字面量互相矛盾。按 AC-HOME-003 的 Then「页脚含『版本 0.1.2 · 构建 2026-11-21』」对暂存页执行断言必失败（页脚实际为 0.1.3，子串不匹配）。触发条件：任一按 AC 字面量执行的验收/对账路径（E2E-HOME-003 随 T5 补后也会打红）。上游守卫：本 changeset 的 PRD 升版本应同步 R-003/AC-003 字面量——上一轮 0.1.1→0.1.2 正是这样做的（HEAD 中两处均为 0.1.2，与 HEAD 页脚一致）；已核对 diff 对 home-prd.md 的改动仅第 7/33/43/53/74 行，未触第 41/51 行，确认守卫未拦。三问命中：① 影响辐射面——本任务（FN-HOME-005）的 diff 改动了 T1 页脚（FN-HOME-003）所依赖的既有 AC 事实；② 职责归属——版本字面量被复制到 4 处（frontmatter / R-003 / AC-003 / 页脚），本 diff 即该复制模式的第一次漏同步，应在判据处一次解决（符号化引用 version 字段）而非逐轮手抄。建议：同 changeset 内把两处字面量同步为 0.1.3，或改写为「版本号 = 本 PRD version 字段」的符号化表述以根治。｜建议：| `HOME-R-003` | 页脚常驻显示「版本 0.1.3 · 构建 2026-11-21」（版本随 PRD 版本走） | `FN-HOME-003` | 页面加载 | P2 | home |\n| `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含「版本 0.1.3 · 构建 2026-11-21」 | `HOME-R-003` | N/A |",
+   "fingerprint": "b1391b6c265b5064",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  },
+  {
+   "id": "D2",
+   "level": "Minor",
+   "check": "documentation",
+   "target": "product/prd/prd.md:37-40",
+   "detail": "全局 PRD 与域级 PRD 的能力清单持续发散：product/prd/prd.md:4 版本仍为 0.1.0，「六、范围与处置 / 功能范围」表（product/prd/prd.md:37-40）仅列 2 项能力，而域级已到 0.1.3，页脚版本行（FN-HOME-003）、顶部导航（FN-HOME-004）、反馈表单（FN-HOME-005，product/prd/home-prd.md:31-33）三项均未回填全局表。该发散非本 diff 引入（0.1.1/0.1.2 两轮同样未回填，属 pre-existing），本 diff 使缺口增至第三项，仅作台账级欠账记录，不阻断本次收口。建议在 T5 收口轮或独立 backfill 轮统一回填。",
+   "fingerprint": "d67a669e794a96e5",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  }
+ ],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "0a3cb270d07af836960349cb93e5262f8903b7dbf9a487788cdcda5a8f86cad2",
+  "files": [
+   {
+    "path": "product/prd/home-prd.md",
+    "status": "M",
+    "sha256": "c2f81e0e6d94f8ce69805dcd9dd0b0618832d336575f60512873babe1f7d533d",
+    "size": 3753,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "c0ebb79361fc20317cdddee555859d72739d2a92060844c0f7af564cb6b50ae4",
+    "size": 1543,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "selected_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": []
+}
