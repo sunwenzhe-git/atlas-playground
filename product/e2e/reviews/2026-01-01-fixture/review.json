@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "status": "PASS",
+  "executed": true,
+  "root": ".",
+  "scope": "home#E2E-HOME-001,E2E-HOME-002",
+  "unit": "home",
+  "round": 1,
+  "expected": 2,
+  "reviewed": 2,
+  "budget_exceeded": false,
+  "checks": [],
+  "other": []
+}
