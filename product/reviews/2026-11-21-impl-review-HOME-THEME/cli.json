@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "executor": "session-subagent",
+  "summary": { "files_reviewed": 3, "comments": 0 },
+  "comments": [],
+  "warnings": [],
+  "manifest": { "coverage": { "selected": [{"path": "product/prd/home-prd.md"}, {"path": "product/prd/prd.md"}, {"path": "site/index.html"}], "completed": [{"path": "product/prd/home-prd.md"}, {"path": "product/prd/prd.md"}, {"path": "site/index.html"}], "failed": [], "waived": [], "reused": [] } }
+}

@@ -1,0 +1,38 @@
+{
+ "kind": "atlas-review-input-manifest",
+ "note": "指针化清单：审查者按 path 读**当前**文件；要冻结基线用 sha256，不要拷副本。",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "taken_at": "2026-11-21T16:35:04+08:00",
+ "files": [
+  {
+   "path": "product/e2e/cases/home.md",
+   "sha256": "2cf1c337d748f2d6d0b62c80ec6220ff19d7022e2aaaffe4620504651f6f42d5",
+   "bytes": 824,
+   "lines": 46
+  },
+  {
+   "path": "product/e2e/e2e-index.md",
+   "sha256": "c3b71479c63b9a6a0bc72e37485bbac22fca58077029c8dabbfe141a9375e1ff",
+   "bytes": 710,
+   "lines": 18
+  },
+  {
+   "path": "product/prd/README.md",
+   "sha256": "2a96f486ce9e07752d0b80396a54f7a25c40260509e8b99964dfc4252cb95d9c",
+   "bytes": 116,
+   "lines": 5
+  },
+  {
+   "path": "product/prd/home-prd.md",
+   "sha256": "7c09245d5f44c668d9ba44f2dc1350b39efddca4e58f3f8f09652cb5ae0aef57",
+   "bytes": 4443,
+   "lines": 78
+  },
+  {
+   "path": "product/prd/prd.md",
+   "sha256": "1f5c83336dd51a439fd8d5894712a877a74f00134ff3ac8a5a430e1bd6d93c20",
+   "bytes": 1707,
+   "lines": 56
+  }
+ ]
+}

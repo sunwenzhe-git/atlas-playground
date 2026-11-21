@@ -1,7 +1,13 @@
-<!doctype html><html><head><meta charset="utf-8"><title>verify-playground</title></head>
+<!doctype html><html><head><meta charset="utf-8"><title>verify-playground</title>
+  <style>
+    body { background: #ffffff; color: #111111; }
+    html.dark body { background: #111111; color: #eeeeee; }
+    html.dark a { color: #9cc3ff; }
+  </style></head>
 <body>
   <nav data-testid="home-nav">
     <a href="#features">功能</a> · <a href="#about">关于</a> · <a href="#contact">联系</a>
+    · <button type="button" data-testid="home-theme-btn">切换主题</button>
   </nav>
   <h1 data-testid="home-title">加载中…</h1>
   <button data-testid="home-cta-btn" onclick="document.querySelector('[data-testid=home-title]').textContent='验收靶场';document.querySelector('[data-testid=home-panel]').hidden=false">开始</button>
@@ -21,5 +27,10 @@
       });
     </script>
   </section>
-  <footer data-testid="home-footer">版本 0.1.3 · 构建 2026-11-21</footer>
+  <footer data-testid="home-footer">版本 0.1.4 · 构建 2026-11-21</footer>
+  <script>
+    document.querySelector('[data-testid=home-theme-btn]').addEventListener('click', function () {
+      document.documentElement.classList.toggle('dark');
+    });
+  </script>
 </body></html>

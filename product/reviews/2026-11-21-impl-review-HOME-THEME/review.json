@@ -1,0 +1,56 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "PASS",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-THEME",
+ "unit": "HOME-THEME",
+ "round": 1,
+ "expected": 3,
+ "reviewed": 3,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [],
+ "checks": [],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "2c7a5ce4d370d1bea173b3c092d76b52c3f28af9a2117822bec6a0e4bf262411",
+  "files": [
+   {
+    "path": "product/prd/home-prd.md",
+    "status": "M",
+    "sha256": "7c09245d5f44c668d9ba44f2dc1350b39efddca4e58f3f8f09652cb5ae0aef57",
+    "size": 4443,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "product/prd/prd.md",
+    "status": "M",
+    "sha256": "1f5c83336dd51a439fd8d5894712a877a74f00134ff3ac8a5a430e1bd6d93c20",
+    "size": 1707,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "292f39400ca0b0f512f88dd0239764539a316c5943f052722b9300f330487d7e",
+    "size": 1977,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  "product/prd/home-prd.md",
+  "product/prd/prd.md",
+  "site/index.html"
+ ],
+ "selected_files": [
+  "product/prd/home-prd.md",
+  "product/prd/prd.md",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": []
+}
