@@ -18,6 +18,9 @@ expected:
 testid:
   - home-title
   - home-cta-btn
+落点:
+  - home-title site/index.html
+  - home-cta-btn site/index.html
 ```
 
 ## E2E-HOME-002 点击后面板展开
@@ -37,4 +40,7 @@ expected:
 testid:
   - home-cta-btn
   - home-panel
+落点:
+  - home-cta-btn site/index.html
+  - home-panel site/index.html
 ```
