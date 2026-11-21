@@ -4,6 +4,10 @@
 |---|---|---|---|---|---|---|---|---|
 | E2E-HOME-001 | home | 点击后标题就绪 | smoke | AC-HOME-001 | | green | | [cases/home.md#e2e-home-001](cases/home.md#e2e-home-001) |
 | E2E-HOME-002 | home | 点击后面板展开 | smoke | AC-HOME-002 | | green | | [cases/home.md#e2e-home-002](cases/home.md#e2e-home-002) |
+| E2E-HOME-003 | home | 页脚版本标识 | smoke | AC-HOME-003 | | green | | [cases/home.md#e2e-home-003](cases/home.md#e2e-home-003) |
+| E2E-HOME-004 | home | 顶部导航跳转 | smoke | AC-HOME-004 | | green | | [cases/home.md#e2e-home-004](cases/home.md#e2e-home-004) |
+| E2E-HOME-005 | home | 反馈表单提交确认 | smoke | AC-HOME-005 | | green | | [cases/home.md#e2e-home-005](cases/home.md#e2e-home-005) |
+| E2E-HOME-006 | home | 暗色切换与复原 | smoke | AC-HOME-006 | | green | | [cases/home.md#e2e-home-006](cases/home.md#e2e-home-006) |
 
 ## 页面表（页 ↔ 路由 ↔ 实现状态）
 
@@ -15,4 +19,4 @@
 
 | 页面 | 断言落点用例 | 链路经过用例 |
 |---|---|---|
-| home | E2E-HOME-001, E2E-HOME-002 |  |
+| home | E2E-HOME-001, E2E-HOME-002, E2E-HOME-003, E2E-HOME-004, E2E-HOME-005, E2E-HOME-006 |  |

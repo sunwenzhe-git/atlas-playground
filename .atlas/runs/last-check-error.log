@@ -1,0 +1,53 @@
+================================================================================
+ATLAS CHECK FAILURE LOG - 2026-11-21 17:11:57
+Target root: /Users/sunwenzhe/Desktop/atlas-playground
+Failed count: 3
+================================================================================
+
+[1/3] Gate: validate_testids
+Command: /opt/homebrew/opt/python@3.12/bin/python3.12 /Users/sunwenzhe/Desktop/atlas-playground/.atlas/validators/validate_testids.py --root .
+Exit Code: 1
+Summary: [WARN] 前端 testid 归属 —— 未归属=['html-root']; [FAIL] 分页双向集合相等 —— [{"page": "home", "缺失(抽取源无)": ["html-root"], "多余(用例未引)": ["home-feedback-form", "home-nav", "home-sec-about", "home-sec-contact", "home-sec-features"], "引用过它的用例": {}}]｜修复: home 页缺 html-root ⇒ 源码补 data-testid，或确认断言多余后从分片移除；home 页多 home-feedback-form, home-nav, home-sec-about ⇒ 分片补 testid:/step/expected 引用，或删源码多余 data-testid｜复跑: python3 .atlas/scripts/atlas_check.py --fast
+--- Full Output ---
+validate_testids @ /Users/sunwenzhe/Desktop/atlas-playground
+  [PASS] 实现期薄桩存在
+  [PASS] testid 命名规范
+  [PASS] testid 全站唯一
+  [PASS] 同文件 testid 重复声明
+  [WARN] 前端 testid 归属 —— 未归属=['html-root']
+  [PASS] 未实现页（SKIP）
+  [PASS] 页面表实现状态词表
+  [PASS] 实现状态与实然一致
+  [FAIL] 分页双向集合相等 —— [{"page": "home", "缺失(抽取源无)": ["html-root"], "多余(用例未引)": ["home-feedback-form", "home-nav", "home-sec-about", "home-sec-contact", "home-sec-features"], "引用过它的用例": {}}]｜修复: home 页缺 html-root ⇒ 源码补 data-testid，或确认断言多余后从分片移除；home 页多 home-feedback-form, home-nav, home-sec-about ⇒ 分片补 testid:/step/expected 引用，或删源码多余 data-testid｜复跑: python3 .atlas/scripts/atlas_check.py --fast
+  [PASS] 应然落点
+  [PASS] 前端有页但无分片
+FAIL
+
+[2/3] Gate: validate_task_card
+Command: /opt/homebrew/opt/python@3.12/bin/python3.12 /Users/sunwenzhe/Desktop/atlas-playground/.atlas/validators/validate_task_card.py --root .
+Exit Code: 1
+Summary: [FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/solution.md; [FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: AC 形态非法 ['AC-HOME-005']; [FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-005']（右集=[]）; [FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: Confirmed 第 1 行证据状态非法: 'pending'; [FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-FOOTER/solution.md; [FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: AC 形态非法 ['AC-HOME-003']; [FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-003']（右集=[]）; [FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: Confirmed 第 1 行证据状态非法: 'pending'; [FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-NAV/solution.md; [FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: AC 形态非法 ['AC-HOME-004']; [FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-004']（右集=[]）; [FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: Confirmed 第 1 行证据状态非法: 'pending'; [FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-THEME/solution.md; [FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: AC 形态非法 ['AC-HOME-006']; [FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-006']（右集=[]）; [FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: Confirmed 第 1 行证据状态非法: 'pending'
+--- Full Output ---
+[FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/solution.md
+[FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: AC 形态非法 ['AC-HOME-005']
+[FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-005']（右集=[]）
+[FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-FEEDBACK/prd.md: Confirmed 第 1 行证据状态非法: 'pending'
+[FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-FOOTER/solution.md
+[FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: AC 形态非法 ['AC-HOME-003']
+[FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-003']（右集=[]）
+[FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-FOOTER/prd.md: Confirmed 第 1 行证据状态非法: 'pending'
+[FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-NAV/solution.md
+[FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: AC 形态非法 ['AC-HOME-004']
+[FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-004']（右集=[]）
+[FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-NAV/prd.md: Confirmed 第 1 行证据状态非法: 'pending'
+[FAIL] card_pointer_missing: 缺 solution.md 指针: .atlas/tasks/archive/2026-11/HOME-THEME/solution.md
+[FAIL] card_acceptance_invalid: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: AC 形态非法 ['AC-HOME-006']
+[FAIL] card_acceptance_out_of_scope: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: AC 不在该 (req, member) 的 acs 集合内: ['AC-HOME-006']（右集=[]）
+[FAIL] confirmed_evidence_missing: .atlas/tasks/archive/2026-11/HOME-THEME/prd.md: Confirmed 第 1 行证据状态非法: 'pending'
+16 error(s), 0 warning(s)
+
+[3/3] Gate: 审查报告形态
+Summary: 2026-11-21-e2e-home 形态不合规（例：['分级闭集 + 回退环']）
+--- Full Output ---
+
+

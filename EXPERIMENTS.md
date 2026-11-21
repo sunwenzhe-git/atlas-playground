@@ -75,3 +75,33 @@ ROUND_CAP=4 拦停 → 升级复议登记 → r5 终审 PASS → scope 锚对齐
 2. **W3 坐实（结构性缺陷源）**：版本字面量五处同步（frontmatter/HOME-R-003/HOME-R-006/AC-HOME-003/footer）在 T3、T4 连续两次任务中失败共 **4 次**（T3 high、T4 r1、T4 r2 修复无效、T3 r5 前的口径漂移），**全部被审查抓、零次被门抓**——validate_prd 不查跨文档字面量一致性。机械解法两个候选（进观察名单待拍板）：①路由形小门（footer 字面量 ⇔ PRD frontmatter 一致性）；②单源化（页脚版本由 PRD frontmatter 派生生成）。这正是自进化判据的标本：**机制在稳定地生成重复审查劳动（每次版本 bump 约 150-400k tokens 的复审）**，而修复它只需要一个确定性小门或单源化。
 
 T4 收口：3 轮复审、4/4 任务归档。前置阶段 10 秒（教训全前置）。
+
+## R5 · T5 E2E 补齐（进行中，2026-11-21）——设计期审查三轮 2.2M tokens + 一个 Atlas 级缺陷候选
+
+**§12 设计期审查成本曲线**：r1 590k（FAIL，抓 4 真违例）→ r2 736k（PASS 但
+MANIFEST 形态自由发挥被门拒）→ r3 880k（PASS，54 判定）。三轮合计 **2.2M tokens**
+——一个 6 用例分片的全维度设计审查。
+
+**r1 抓住的真缺陷（设计期门挣到饭钱的实锤）**：E2E-HOME-004 整条不可证伪
+（段落初始即可见，点击与断言正交，链接全删仍绿）；E2E-HOME-003 欠覆盖；
+E2E-HOME-006 锚位错位（goto 占 step 1）。修复转结构类用例 + 锚位重排 +
+html 根去初始属性（缺席态保基线安全）。
+
+**流程教训**：①先 dry-run 生成再派审查（`#` 转义错误只有生成才炸，review 前一次
+dry-run 免费）；②审查产物形态给模板钉死（r2 自由发挥 inputs[] 被门拒）；③指纹
+纪律对零语义修正也整轮重审（3 个引号字符 → 880k 重审）——E2E 设计环无轻量
+delta 通道，W1 家族+1。
+
+**未竟（finish 被三族新 FAIL 拦停）**：
+1. **validate_task_card 拦 T1/T2/T3 归档卡**——根因 = **Atlas 级集成缺陷候选**：
+   `atlas workflow plan` 生成域级 AC 验收行（D204 基准同款），而
+   validate_task_card 的 AC_TOKEN_RE 只认 `AC-(SOLUTION|CONTRACT)-\d{3}`；
+   装配与源包零漂移，1894 测试全绿没抓到（无测试让 plan 产物过 task card 门）。
+   修复方向需设计拍板（plan 改发方案层 token / validator 收域级 AC / 非方案项目
+   直通形态）。
+2. validate_testids 分页双向集合：html-root「抽取源无」（spec 生成面未含）+
+   5 个实现 testid 无用例引用（home-nav/home-feedback-form/home-sec-*）。
+3. validate_review_report 形态：手搓 review.json 缺「分级闭集 + 回退环」字段。
+
+**已达成**：4 条新用例过 §12 三轮、home.spec.ts 生成、独立审查门 ok、
+`生成物最新` 预期态 WARN 清零。

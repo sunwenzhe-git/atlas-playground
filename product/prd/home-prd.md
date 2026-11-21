@@ -50,7 +50,7 @@ depends_on: 无
 |---|---|---|---|
 | `AC-HOME-001` | Given 初始态标题为「加载中…」 / When 点击 `home-cta-btn` / Then 标题文案为「验收靶场」 | `HOME-R-001`、`HOME-R-002` | N/A |
 | `AC-HOME-002` | Given 初始态面板隐藏 / When 点击 `home-cta-btn` / Then `home-panel` 可见 | `HOME-R-002` | N/A |
-| `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含「版本 0.1.4 · 构建 2026-11-21」 | `HOME-R-003` | N/A |
+| `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含版本标识与构建日期（具体字面量随版本走，见 HOME-R-003） | `HOME-R-003` | N/A |
 | `AC-HOME-004` | Given 页面已打开 / When 点击导航链接 / Then 三链接均可见且分别定位到 features/about/contact 段落 | `HOME-R-004` | N/A |
 | `AC-HOME-005` | Given 表单已填写姓名与留言 / When 点击提交按钮 / Then 确认文案可见 | `HOME-R-005` | N/A |
 | `AC-HOME-006` | Given 页面已打开 / When 点击主题按钮 / Then html 根元素含 dark class 且配色变暗；When 再点击 / Then dark class 移除复原 | `HOME-R-006` | N/A |
@@ -59,7 +59,8 @@ depends_on: 无
 
 | AC ID | 为什么只能在初始态观测 |
 |---|---|
-| | |
+| `AC-HOME-003` | 页脚为页面常驻骨架，版本标识与构建日期在加载完成态即可观测（无交互参与） |
+| `AC-HOME-004` | 锚点跳转的运行期观测面缺失（现行动词词表无滚动/定位断言）；链接存在与 href 指向是初始态结构事实 |
 
 #### 不可验 AC 清单
 

@@ -1,0 +1,12 @@
+{
+  "kind": "atlas-review-input-manifest",
+  "root": ".",
+  "files": [
+    {
+      "path": "product/e2e/cases/home.md",
+      "sha256": "0a896c7c5a23c2a22b5a4167c771fd1718b06d836c9baae7b6ec2962f116fedd",
+      "bytes": 3870,
+      "lines": 150
+    }
+  ]
+}
