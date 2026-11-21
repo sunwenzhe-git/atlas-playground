@@ -4,7 +4,7 @@ domain: home
 domain_name: 首页
 domain_code: HOME
 product: 验收靶场
-version: 0.1.1
+version: 0.1.2
 date: "2026-10-25"
 status: draft
 depends_on: 无
@@ -29,6 +29,7 @@ depends_on: 无
 | `FN-HOME-001` | 标题就绪 | 点击后标题由「加载中…」变为「验收靶场」 | P0 | 功能性 |
 | `FN-HOME-002` | 面板展开 | 点击后展示隐藏面板 | P0 | 功能性 |
 | `FN-HOME-003` | 页脚版本行 | 页面自证版本与构建日期，便于验收环境对账 | P2 | 功能性 |
+| `FN-HOME-004` | 顶部导航 | 快速跳转到三个内容段落 | P2 | 功能性 |
 
 ## 四、业务规则（Rule Set）
 
@@ -36,7 +37,8 @@ depends_on: 无
 |---|---|---|---|---|---|
 | `HOME-R-001` | 初始态标题为「加载中…」且面板隐藏(不得初始即就绪) | `FN-HOME-001`、`FN-HOME-002` | 页面加载 | P0 | home |
 | `HOME-R-002` | 点击主按钮后标题变为「验收靶场」且面板可见 | `FN-HOME-001`、`FN-HOME-002` | 点击 `home-cta-btn` | P0 | home |
-| `HOME-R-003` | 页脚常驻显示「版本 0.1.1 · 构建 2026-11-21」 | `FN-HOME-003` | 页面加载 | P2 | home |
+| `HOME-R-003` | 页脚常驻显示「版本 0.1.2 · 构建 2026-11-21」（版本随 PRD 版本走） | `FN-HOME-003` | 页面加载 | P2 | home |
+| `HOME-R-004` | 导航含「功能 / 关于 / 联系」三链接，点击分别跳转 features/about/contact 段落 | `FN-HOME-004` | 点击导航链接 | P2 | home |
 
 ## 五、验收标准
 
@@ -44,7 +46,8 @@ depends_on: 无
 |---|---|---|---|
 | `AC-HOME-001` | Given 初始态标题为「加载中…」 / When 点击 `home-cta-btn` / Then 标题文案为「验收靶场」 | `HOME-R-001`、`HOME-R-002` | N/A |
 | `AC-HOME-002` | Given 初始态面板隐藏 / When 点击 `home-cta-btn` / Then `home-panel` 可见 | `HOME-R-002` | N/A |
-| `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含「版本 0.1.1 · 构建 2026-11-21」 | `HOME-R-003` | N/A |
+| `AC-HOME-003` | Given 页面已打开 / When 页脚渲染完成 / Then 页脚含「版本 0.1.2 · 构建 2026-11-21」 | `HOME-R-003` | N/A |
+| `AC-HOME-004` | Given 页面已打开 / When 点击导航链接 / Then 三链接均可见且分别定位到 features/about/contact 段落 | `HOME-R-004` | N/A |
 
 #### 结构类 AC 清单
 
@@ -64,3 +67,4 @@ depends_on: 无
 |---|---|---|---|---|
 | 0.1.0 | 2026-10-25 | 首建开户 | E2E 用例 2 条新建 | 已收口 |
 | 0.1.1 | 2026-11-21 | 新增页脚版本行（自进化实验 T1） | home 域 +1 AC；E2E 用例随 T5 补 | 已收口（审查 PASS，2 low 当场修） |
+| 0.1.2 | 2026-11-21 | 新增顶部导航（自进化实验 T2） | home 域 +1 AC；E2E 用例随 T5 补 | 已收口（审查 PASS，1 low 当场修） |

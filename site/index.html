@@ -1,7 +1,13 @@
 <!doctype html><html><head><meta charset="utf-8"><title>verify-playground</title></head>
 <body>
+  <nav data-testid="home-nav">
+    <a href="#features">功能</a> · <a href="#about">关于</a> · <a href="#contact">联系</a>
+  </nav>
   <h1 data-testid="home-title">加载中…</h1>
   <button data-testid="home-cta-btn" onclick="document.querySelector('[data-testid=home-title]').textContent='验收靶场';document.querySelector('[data-testid=home-panel]').hidden=false">开始</button>
   <div data-testid="home-panel" hidden>面板已展开</div>
-  <footer data-testid="home-footer">版本 0.1.1 · 构建 2026-11-21</footer>
+  <section id="features" data-testid="home-sec-features"><h2>功能</h2><p>占位段落。</p></section>
+  <section id="about" data-testid="home-sec-about"><h2>关于</h2><p>占位段落。</p></section>
+  <section id="contact" data-testid="home-sec-contact"><h2>联系</h2><p>占位段落。</p></section>
+  <footer data-testid="home-footer">版本 0.1.2 · 构建 2026-11-21</footer>
 </body></html>

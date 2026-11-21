@@ -1,0 +1,22 @@
+{
+ "schema_version": 1,
+ "unit": "HOME-NAV",
+ "latest_round": 1,
+ "rounds": [
+  1
+ ],
+ "prior_relevant": 0,
+ "carried": [],
+ "resolved": [],
+ "unaccounted": [],
+ "premise_required": [],
+ "level_downgraded": [],
+ "unknown_resolves": [],
+ "invalid_resolves": [],
+ "scope_drift": [],
+ "scope_drift_accepted": [],
+ "warnings": [
+  "少于 2 轮，无法做跨轮闭环"
+ ],
+ "status": "SKIP"
+}

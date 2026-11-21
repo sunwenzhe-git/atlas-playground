@@ -1,0 +1,24 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-11-21T15:40:29+08:00",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "base": "HEAD",
+ "head": "INDEX",
+ "files": [
+  {
+   "path": "product/prd/home-prd.md",
+   "status": "M",
+   "sha256": "994723b087d5549a09fd9dffa3f80a920c08cd741341a1cdddb5cdc2c6ce8f70",
+   "size": 3151,
+   "hash_mode": "sha256"
+  },
+  {
+   "path": "site/index.html",
+   "status": "M",
+   "sha256": "92671ab3c4ad3bd3d9a4ba54f1eab701130d1718d19b27dddca0b512234c0c40",
+   "size": 951,
+   "hash_mode": "sha256"
+  }
+ ],
+ "scope_sha256": "c38d4db516bfde3cab9f20e865805c8efa3bfb666456c731a2c2f82c9a50438b"
+}

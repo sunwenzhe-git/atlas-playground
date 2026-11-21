@@ -1,0 +1,39 @@
+{
+  "status": "completed",
+  "executor": "session-subagent",
+  "summary": { "files_reviewed": 2, "comments": 1 },
+  "comments": [
+    {
+      "severity": "low",
+      "category": "test",
+      "path": "product/prd/home-prd.md",
+      "start_line": 70,
+      "end_line": 70,
+      "content": "AC-HOME-004 新增但 E2E 覆盖缺口未登记递延：0.1.2 变更行（home-prd.md:70）「影响」列仅写「home 域 +1 AC」，未沿 0.1.1 行（home-prd.md:69）「E2E 用例随 T5 补」的先例登记递延；e2e-index.md:5-6 仅映射 AC-HOME-001/002，product/e2e/cases/home.md 无导航用例，本次暂存新增的 testid home-nav / home-sec-features / home-sec-about / home-sec-contact（site/index.html:3-11）无任何用例消费；home-prd.md:58-62 不可验 AC 清单为空，AC-HOME-004 亦未声明不可验。触发条件：导航 href 与段落 id 不匹配（如 #features 误写为 #feature）时 E2E 门仍全绿，无任何机器门会红，AC-HOME-004 实际零覆盖。已检查上游守卫：e2e-index 状态列 green 仅覆盖 001/002；本次暂存 diff 不含任何 e2e 文件改动；MANIFEST 权威输入中亦无 AC→E2E 强制映射的约定。判 low：任务卡 HOME-NAV 的完成定义未要求新增 E2E 用例，域内存在 T5 递延先例，属登记缺口而非阻断缺陷；建议在 0.1.2 行补「E2E 用例随 T5 补」类递延说明，或随 T5 补用例时对齐 AC-HOME-004 断言。",
+      "suggestion_code": ""
+    }
+  ],
+  "warnings": [
+    "无域级审查指引（product/reviews/REVIEW-home.md 不存在）：按 §10.4 三问审查，属合法降级，不计红。",
+    "本次 diff 不含判据/门/校验器类改动（validators/、判据函数、门册均未触及），§10.4「判据类改动两项必填」不适用。",
+    "上轮 HOME-FOOTER 的 low（frontmatter version 未随变更 bump）本轮已修复：home-prd.md:7 已为 0.1.2，且五处版本字面量（home-prd.md:7/:40/:49/:70 与 site/index.html:12）全部一致，页脚与 AC-HOME-003 断言串逐字对上。",
+    "三问核查记录——影响辐射面：改动对既有 testid（home-title/home-cta-btn/home-panel/home-footer）与按钮/面板行为零触碰，nav/section 纯增量，E2E-HOME-001/002 断言不受影响；职责归属：版本字面量多处复制为 0.1.1 既有模式且本轮已加「版本随 PRD 版本走」同步规则并正确同步，无新增单调用者抽象层或无人设置的旋钮；特例与退役：段落为任务卡明示范围的「对应段落」占位实现，导航用标准锚点语义，无专为过验收的特例路径。",
+    "暂存范围外存在未跟踪文件（.atlas/_support/__pycache__/*.pyc、.atlas/tasks/HOME-NAV/ 等）：不属 HEAD..INDEX 审查范围，任务完成门「无多余未跟踪修改」条目需收口侧另行核对。",
+    "worktree 与 INDEX 就本次两文件无漂移（git diff 为空），所审即所提交内容；MANIFEST 五个输入 sha256 与当前文件全部对上。"
+  ],
+  "manifest": {
+    "coverage": {
+      "selected": [
+        { "path": "site/index.html" },
+        { "path": "product/prd/home-prd.md" }
+      ],
+      "completed": [
+        { "path": "site/index.html" },
+        { "path": "product/prd/home-prd.md" }
+      ],
+      "failed": [],
+      "waived": [],
+      "reused": []
+    }
+  }
+}

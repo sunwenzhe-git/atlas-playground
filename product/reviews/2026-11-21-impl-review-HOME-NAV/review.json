@@ -1,0 +1,59 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "PASS",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-NAV",
+ "unit": "HOME-NAV",
+ "round": 1,
+ "expected": 2,
+ "reviewed": 2,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [],
+ "checks": [
+  {
+   "id": "D1",
+   "level": "Minor",
+   "check": "test",
+   "target": "product/prd/home-prd.md:70-70",
+   "detail": "AC-HOME-004 新增但 E2E 覆盖缺口未登记递延：0.1.2 变更行（home-prd.md:70）「影响」列仅写「home 域 +1 AC」，未沿 0.1.1 行（home-prd.md:69）「E2E 用例随 T5 补」的先例登记递延；e2e-index.md:5-6 仅映射 AC-HOME-001/002，product/e2e/cases/home.md 无导航用例，本次暂存新增的 testid home-nav / home-sec-features / home-sec-about / home-sec-contact（site/index.html:3-11）无任何用例消费；home-prd.md:58-62 不可验 AC 清单为空，AC-HOME-004 亦未声明不可验。触发条件：导航 href 与段落 id 不匹配（如 #features 误写为 #feature）时 E2E 门仍全绿，无任何机器门会红，AC-HOME-004 实际零覆盖。已检查上游守卫：e2e-index 状态列 green 仅覆盖 001/002；本次暂存 diff 不含任何 e2e 文件改动；MANIFEST 权威输入中亦无 AC→E2E 强制映射的约定。判 low：任务卡 HOME-NAV 的完成定义未要求新增 E2E 用例，域内存在 T5 递延先例，属登记缺口而非阻断缺陷；建议在 0.1.2 行补「E2E 用例随 T5 补」类递延说明，或随 T5 补用例时对齐 AC-HOME-004 断言。",
+   "fingerprint": "b7d03d7a5d4028aa",
+   "pre_existing": false,
+   "disposition": "open",
+   "rollback": "implement"
+  }
+ ],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "c38d4db516bfde3cab9f20e865805c8efa3bfb666456c731a2c2f82c9a50438b",
+  "files": [
+   {
+    "path": "product/prd/home-prd.md",
+    "status": "M",
+    "sha256": "994723b087d5549a09fd9dffa3f80a920c08cd741341a1cdddb5cdc2c6ce8f70",
+    "size": 3151,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "92671ab3c4ad3bd3d9a4ba54f1eab701130d1718d19b27dddca0b512234c0c40",
+    "size": 951,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "selected_files": [
+  "product/prd/home-prd.md",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": []
+}

@@ -1,0 +1,23 @@
+{
+  "id": "HOME-NAV",
+  "title": "落实首页顶部导航：site/index.html 顶部加「功能/关于/联系」三锚点链接与对应段落，满足 AC-HOME-004（PRD 0.1.2）。",
+  "status": "completed",
+  "depends_on": [],
+  "affected_domains": [
+    "home"
+  ],
+  "acs": [
+    "AC-HOME-004"
+  ],
+  "created_at": "2026-11-21",
+  "paths": [
+    "site/index.html"
+  ],
+  "e2e_precondition": {
+    "status": "SKIP",
+    "reason": "本任务 AC 未出现在 E2E 索引：['AC-HOME-004']",
+    "acs": [
+      "AC-HOME-004"
+    ]
+  }
+}
