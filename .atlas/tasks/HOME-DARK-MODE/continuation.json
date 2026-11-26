@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "unit": "HOME-DARK-MODE",
+  "author": "human",
+  "actions": [
+    {
+      "id": "snapshot",
+      "tool": "atlas_workflow_progress",
+      "args": {"unit": "HOME-DARK-MODE"},
+      "guard": {"kind": "always"}
+    },
+    {
+      "id": "ledger",
+      "tool": "atlas_workflow_status",
+      "args": {"unit": "HOME-DARK-MODE"},
+      "guard": {"kind": "all_of", "refs": ["snapshot.exit_code", "snapshot.json_ok"]}
+    }
+  ]
+}
