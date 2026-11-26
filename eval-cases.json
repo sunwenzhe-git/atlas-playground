@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "host_ref": "baseline-post-t5",
+  "gate_command": "python3 .atlas/scripts/atlas_check.py --fast",
+  "cases": [
+    {
+      "id": "PG-CHECK-FAST",
+      "kind": "tier-a-gate",
+      "anchor": "TASKS.md#T1",
+      "command": "python3 .atlas/scripts/atlas_check.py --fast"
+    },
+    {
+      "id": "PG-SKILLS-STUB",
+      "kind": "tier-a-wiring",
+      "anchor": "AGENTS.md#<!-- ATLAS:START -->",
+      "command": "python3 -c \"import pathlib, sys; sys.exit(0 if (pathlib.Path('.agents/skills/atlas-ablate/SKILL.md').is_file() and '<!-- ATLAS:START -->' in pathlib.Path('AGENTS.md').read_text(encoding='utf-8')) else 1)\""
+    },
+    {
+      "id": "PG-WORKFLOW-PLAN",
+      "kind": "tier-a-workflow",
+      "anchor": ".atlas/scripts/atlas_workflow.py#def cmd_plan",
+      "command": "python3 .atlas/scripts/atlas_workflow.py --root . plan --unit EVAL-SMOKE --requirement 'Sandbox Tier-A plan smoke check' --json"
+    },
+    {
+      "id": "PG-METRICS-CLI",
+      "kind": "tier-a-metrics",
+      "anchor": ".atlas/scripts/atlas_metrics.py#def main",
+      "command": "python3 -c \"import subprocess, sys; r=subprocess.run([sys.executable, '.atlas/scripts/atlas_metrics.py', '--root', '.', '--json']); sys.exit(0 if r.returncode in (0, 2) else 1)\""
+    }
+  ]
+}
