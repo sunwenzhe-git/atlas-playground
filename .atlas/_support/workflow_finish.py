@@ -13,18 +13,36 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
 from _support import review_scope_core as scope_core
+from _support.bug_backflow import validate_backflow
+from _support.docs_governance import DocsGovernanceError, check_docs_for_ids, docs_mode
+from _support.incident import IncidentError, configured_mode as incident_mode, validate_task_incidents
 from _support.layout import LayoutError, load_layout
-from _support.workflow_plan import ARCHIVE_DIR, load_tasks, atomic_write_json, UNIT_RE
+from _support.runtime_topology import TopologyError, refresh_topology, scope_topology_result, topology_mode
+from _support.semantic_contracts import SemanticError
+from _support.workflow_receipt import (
+    ReceiptError, _classification_result, _staged_scope_digest,
+    build_receipt, receipt_mode, validate_workflow_origin, verify_receipt,
+)
+from _support.governance_schema import canonical_digest
+from _support.workflow_plan import (
+    ARCHIVE_DIR, REQUIREMENT_ITEMS_FILE, REQUIREMENT_TYPES, PlanError, is_archived_task_dir,
+    load_tasks,
+    atomic_write_json, normalize_requirement_ref, requirement_relation_findings,
+    requirement_type, resolve_requirement_root, strip_fences, UNIT_RE,
+)
 from _support.workflow_causes import FALLBACK_CAUSE
+from _support.workflow_verify import SOURCE_REF_RE, first_table
 
 
 class FinishError(ValueError):
@@ -39,7 +57,6 @@ class FinishError(ValueError):
 
 
 REVIEW_DIR_PREFIX_RE = r"^\d{4}-\d{2}-\d{2}-impl-review-"
-ARCHIVE_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")  # `archive/<YYYY-MM>/<ID>/`
 
 # 审查证据命名契约单源（RFC-20261122-02）：目录 `<date>-impl-review-<unit>/findings/<unit>.r<N>.json`。
 # 取号（当日）与跨日扫描（进度探针）双方 import 同一构造，命名契约改名时全部消费点自动跟随。
@@ -89,17 +106,18 @@ def staged_files(root: Path) -> list[str] | None:
     """
     try:
         pr = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACDMRT", "-z"],
             cwd=str(root), capture_output=True, text=True, timeout=15,
         )
     except (OSError, subprocess.SubprocessError):
         return None
     if pr.returncode != 0:
         return None
-    return [line.strip() for line in pr.stdout.splitlines() if line.strip()]
+    return [item for item in pr.stdout.split("\0") if item]
 
 
-def _scope_matches(root: Path, data: dict) -> tuple[bool, str]:
+def _scope_matches(root: Path, data: dict, *,
+                   allowed_extra: set[str] | None = None) -> tuple[bool, str]:
     """检查报告落盘后暂存区内容未被替换（v4 内容封口）。
 
     三分类诊断（2026-11-21，自进化 campaign T3 三撞实测）：extra（暂存面多出实审集
@@ -109,12 +127,21 @@ def _scope_matches(root: Path, data: dict) -> tuple[bool, str]:
     """
     scope = data.get("review_scope")
     if not isinstance(scope, dict) or not scope.get("sha256"):
+        if allowed_extra:
+            return False, "缺陷 finish 要求带 sha256 的 v4 review_scope"
         return True, ""  # 旧报告兼容：无内容锚，无法比对
+    if allowed_extra and data.get("schema_version") != 4:
+        return False, "缺陷 finish 要求 schema_version=4 审查报告"
     staged = staged_files(root)
     if staged is None:
         return False, "无法读取暂存区，不能确认审查内容未被替换（请在 git 仓库内重跑 verify）"
     try:
-        manifest = scope_core.build_manifest(root, staged)
+        hash_source = scope.get("hash_source", "worktree")
+        head_ref = "INDEX" if hash_source == "index" else scope.get("head")
+        if hash_source == "index" and _staged_scope_digest(root, staged) == scope.get("sha256"):
+            return True, ""
+        manifest = scope_core.build_manifest(root, staged, head=head_ref,
+                                             hash_source=hash_source)
     except Exception as exc:  # noqa: BLE001 —— 路径/状态异常一律视为不可封口
         return False, f"暂存区内容无法重算摘要：{exc}"
     if manifest.get("scope_sha256") == scope.get("sha256"):
@@ -132,7 +159,8 @@ def _scope_matches(root: Path, data: dict) -> tuple[bool, str]:
     changed = []
     for p in sorted(set(recorded) & set(staged)):
         try:
-            m = scope_core.build_manifest(root, [p])
+            m = scope_core.build_manifest(root, [p], head=head_ref,
+                                          hash_source=hash_source)
         except Exception:  # noqa: BLE001
             changed.append(p)
             continue
@@ -140,7 +168,8 @@ def _scope_matches(root: Path, data: dict) -> tuple[bool, str]:
         if entry.get("sha256") != recorded.get(p):
             changed.append(p)
     extra_review = [q for q in extra if q.startswith(review_prefixes)]
-    extra_other = [q for q in extra if not q.startswith(review_prefixes)]
+    extra_bug = [q for q in extra if q in (allowed_extra or set())]
+    extra_other = [q for q in extra if not q.startswith(review_prefixes) and q not in (allowed_extra or set())]
     parts = []
     if extra_review:
         parts.append("审查产物不得进暂存面：`git restore --staged "
@@ -154,12 +183,15 @@ def _scope_matches(root: Path, data: dict) -> tuple[bool, str]:
     if changed:
         parts.append("实审文件内容已变（" + " ".join(changed)
                      + "）：须重新审查（fresh review）后重跑 verify")
+    if not parts and extra_bug:
+        return True, ""
     if not parts:
         parts.append("暂存面与实审集内容均一致但整体摘要不一致（罕见）；请重跑 verify")
     return False, "；".join(parts)
 
 
-def check_task_review_passed(root: Path, unit: str) -> tuple[bool, str, str]:
+def check_task_review_passed(root: Path, unit: str, *,
+                             bug_artifacts: set[str] | None = None) -> tuple[bool, str, str]:
     """检查指定任务是否已产出合规的 review.json 且未被拦截；返回 `(passed, reason, cause)`。
 
     `cause` 为 RFC-20261122-07 失败原因词表成员：报告缺失/未执行 ⇒ `no_review_report`
@@ -198,7 +230,7 @@ def check_task_review_passed(root: Path, unit: str) -> tuple[bool, str, str]:
     if data.get("ok") is False:
         return False, "审查报告 ok=false（存在未解决的阻断问题）", "review_not_passed"
 
-    matched, why = _scope_matches(root, data)
+    matched, why = _scope_matches(root, data, allowed_extra=bug_artifacts)
     if not matched:
         return False, why, "scope_stale"
 
@@ -435,10 +467,12 @@ def _load_refresh_helpers() -> tuple | None:
                 sys.path.insert(0, str(cand))
             break
     try:
-        from refresh_structure import clean_exempt_prefixes, sha_matches_prefix  # noqa: E402
+        from refresh_structure import (  # noqa: E402
+            clean_exempt_prefixes, declared_dirty_hit, load_local_dirty_paths,
+            sha_matches_prefix)
     except Exception:  # noqa: BLE001 —— ImportError 与旧装配同名模块损坏同吃
         return None
-    return clean_exempt_prefixes, sha_matches_prefix
+    return clean_exempt_prefixes, sha_matches_prefix, load_local_dirty_paths, declared_dirty_hit
 
 
 def _worktree_dirty_paths(root: Path,
@@ -465,10 +499,14 @@ def check_structure_freshness(root: Path) -> dict:
 
     三态复刻 `check_e2e_precondition`。SKIP 仅两种：无 `_meta.json`（未开户，
     与 atlas_check `validate_structure` 前置同口径）/ 无 `.git`（非 git 仓）；
-    其余一律 FAIL 或 PASS（响亮原则）。判据盲区（gates.md §2.1 同步声明）：
+    其余一律 FAIL 或 PASS（响亮原则）。脏面三分诊（RFC-20261126-01）：半暂存
+    （暂存∩脏）与未申报库外脏面 ⇒ FAIL（charged 同 `freshness_fail`）；
+    `structure.local_dirty_paths` 申报面 ⇒ 豁免并在 PASS reason 逐条留痕（人审点，
+    归档 task.json 入库可审）。判据盲区（gates.md §2.1 同步声明）：
     暂存面内容一致性（review 封口门辖区）、键级漂移登记语义（未终审漂移经
-    F26 baseline 冻结在有已提交改动时间接阻断，终审通道 `--advance-baseline`）、
-    适配器产物与源码实时一致、内容级漂移、`baseline.branch` 方向。
+    F26 baseline 冻结在有已提交改动时间接阻断，终审通道 `--advance-baseline`，
+    RFC-20261126-01 起扩越脏树）、适配器产物与源码实时一致、内容级漂移、
+    `baseline.branch` 方向。
     """
     root = root.resolve()
     meta_path = root / ".atlas" / "spec" / "structure" / "_meta.json"
@@ -488,7 +526,7 @@ def check_structure_freshness(root: Path) -> dict:
     if helpers is None:
         return {"status": "FAIL",
                 "reason": "装配缺 scripts/refresh_structure.py（新鲜度判据单源）——重跑 install.sh --update 后重试"}
-    clean_exempt_prefixes, sha_matches_prefix = helpers
+    clean_exempt_prefixes, sha_matches_prefix, load_local_dirty_paths, declared_dirty_hit = helpers
     ok, head = _git_out(root, "rev-parse", "HEAD")
     if not ok:
         return {"status": "FAIL", "reason": "git 探测失败（rev-parse HEAD 不可得）——结构事实新鲜度不可证"}
@@ -501,33 +539,49 @@ def check_structure_freshness(root: Path) -> dict:
         return {"status": "FAIL", "reason": (
             f"结构事实 baseline（{old[:12]}）落后当前 HEAD（{cur[:12]}）——先重刷结构事实："
             "python3 .atlas/scripts/refresh_structure.py --root . --chain"
-            "（facts 由 agent 维持、无适配器时追加 --advance-baseline 显式背书）")}
+            "（树非干净——含暂存实现或未申报本地面——时追加 --advance-baseline 显式背书；"
+            "facts 由 agent 维持、无适配器时同样以 --advance-baseline 背书）")}
     dirty = _worktree_dirty_paths(root, prefixes)
     if dirty is None:
         return {"status": "FAIL", "reason": "git 探测失败（工作树状态不可读）——结构事实新鲜度不可证"}
-    if dirty:
-        shown = " ".join(dirty[:3]) + ("…" if len(dirty) > 3 else "")
+    # 脏面三分诊（RFC-20261126-01）：半暂存（暂存∩脏，审查锚失效风险）与未申报库外
+    # 脏面 ⇒ FAIL（charged 不变）；已申报常驻本地面（structure.local_dirty_paths，
+    # 判据单源 refresh_structure）⇒ 豁免，PASS reason 逐条留痕（评审 C1 人审点：
+    # 归档 task.json 在 .atlas/tasks/ 白名单内入库可审）。
+    staged = set(staged_files(root) or [])
+    declared = load_local_dirty_paths(root)
+    half = sorted(p for p in dirty if p in staged)
+    declared_hits = sorted(p for p in dirty
+                           if p not in staged and declared_dirty_hit(p, declared))
+    undeclared = sorted(p for p in dirty
+                        if p not in staged and not declared_dirty_hit(p, declared))
+    if half:
+        shown = " ".join(half[:3]) + ("…" if len(half) > 3 else "")
         return {"status": "FAIL", "reason": (
-            f"产品侧存在未暂存/未跟踪改动（{shown}）：先暂存并入审查"
-            "（暂存面由审查封口门背书）或清理后重试")}
-    return {"status": "PASS", "reason": f"baseline ≡ HEAD（{cur[:12]}）且无非豁免未暂存/未跟踪改动"}
+            f"产品侧存在半暂存改动（{shown}）：暂存与工作树内容分叉会让审查锚与提交"
+            "内容不一致——先 git add 并入审查或 restore 还原后重试"
+            "（structure.local_dirty_paths 申报不豁免半暂存面）")}
+    if undeclared:
+        shown = " ".join(undeclared[:3]) + ("…" if len(undeclared) > 3 else "")
+        return {"status": "FAIL", "reason": (
+            f"产品侧存在未申报的未暂存/未跟踪改动（{shown}）：先暂存并入审查"
+            "（暂存面由审查封口门背书）或清理后重试；确属常驻不打算提交的本地面，"
+            "在 .atlas/config.yaml 申报 structure.local_dirty_paths（目录条目以 / "
+            "结尾按前缀匹配，其余精确匹配；申报消费留痕可审）")}
+    note = ""
+    if declared_hits:
+        note = (f"；已申报本地脏面豁免 {len(declared_hits)} 条"
+                f"（structure.local_dirty_paths）：{' '.join(declared_hits)}")
+    return {"status": "PASS", "reason": f"baseline ≡ HEAD（{cur[:12]}）且无非豁免未暂存/未跟踪改动" + note}
 
 
-def archive_month(t_dir: Path, tasks_root: Path) -> str | None:
-    """任务目录若已在 `archive/<YYYY-MM>/<ID>/` 下，返回月份名；否则 None。
-
-    月份层是判据侧的既有契约：`validators/validate_task_card.py` 按
-    `archive/*/*/prd.md` 找卡，封条按 `archive/*/<ID>/<tail>` 定位。写入侧
-    只用月度目录，避免归档卡静默掉出判据覆盖（issue #70）。
-    """
-    archive_root = (tasks_root / ARCHIVE_DIR).resolve()
-    try:
-        rel = t_dir.resolve().relative_to(archive_root)
-    except ValueError:
+def archive_month(t_dir: Path, tasks_root: Path, task_id: str | None = None) -> str | None:
+    """任务目录若已在 `archive/<YYYY-MM>/<ID>/` 下，返回月份名；否则 None。"""
+    if not is_archived_task_dir(tasks_root, t_dir):
         return None
-    if len(rel.parts) == 2 and ARCHIVE_MONTH_RE.match(rel.parts[0]):
-        return rel.parts[0]
-    return None
+    if task_id is not None and t_dir.name != task_id:
+        return None
+    return t_dir.parent.name
 
 
 def archive_task(root: Path, tasks_root: Path, t_dir: Path, t_id: str) -> dict:
@@ -539,9 +593,21 @@ def archive_task(root: Path, tasks_root: Path, t_dir: Path, t_id: str) -> dict:
     if not UNIT_RE.match(t_id):
         raise FinishError(f"非法任务标识：{t_id!r}", cause="no_task_card")
     root = root.resolve()
-    if archive_month(t_dir, tasks_root) is not None:
+    if archive_month(t_dir, tasks_root, t_id) is not None:
         return {"status": "already", "path": str(t_dir.resolve().relative_to(root))}
-    dest = tasks_root / ARCHIVE_DIR / date.today().strftime("%Y-%m") / t_id
+    archive_root = tasks_root / ARCHIVE_DIR
+    month_dir = archive_root / date.today().strftime("%Y-%m")
+    if archive_root.is_symlink() or month_dir.is_symlink():
+        raise FinishError("归档链含 symlink，拒绝移出任务账本", cause="environment")
+    try:
+        month_resolved = month_dir.resolve()
+        dest_resolved = (month_dir / t_id).resolve()
+    except (OSError, RuntimeError) as exc:
+        raise FinishError(f"归档目标不可解析：{exc}", cause="environment") from exc
+    if (month_resolved.parent != archive_root.resolve()
+            or tasks_root not in dest_resolved.parents or root not in dest_resolved.parents):
+        raise FinishError("归档目标越界，拒绝移动", cause="environment")
+    dest = month_dir / t_id
     if dest.exists():
         raise FinishError(f"归档目标已存在：{dest}（源目录仍在 {t_dir}；请人工核对后处理）",
                           cause="state_transition")
@@ -551,6 +617,93 @@ def archive_task(root: Path, tasks_root: Path, t_dir: Path, t_id: str) -> dict:
     except OSError as exc:
         raise FinishError(f"归档失败：{t_dir} → {dest}（{exc}）", cause="environment") from exc
     return {"status": "moved", "path": str(dest.relative_to(root))}
+
+
+def requirement_closeout(root: Path, req_root_rel: str) -> dict:
+    """按需求类型生成收口待办；只有关联卡全部归档才推进落点状态。"""
+    root = Path(root).resolve()
+    req_root_rel = normalize_requirement_ref(root, req_root_rel)
+    try:
+        req_dir = resolve_requirement_root(root, req_root_rel)
+        declared_type = requirement_type(req_dir) if req_dir is not None else None
+    except (LayoutError, OSError):
+        req_dir = None
+        declared_type = None
+    valid_type = declared_type in REQUIREMENT_TYPES
+    kind = declared_type if valid_type else "未知"
+    findings: list[str] = []
+    try:
+        relation_findings = (requirement_relation_findings(root, req_dir)
+                             if req_dir is not None else ["需求落点无法解析"])
+        findings.extend(relation_findings)
+    except OSError as exc:
+        relation_findings = [f"需求落点元数据不可读：{exc}"]
+        findings.extend(relation_findings)
+    load_error: str | None = None
+    try:
+        related = [
+            t for t in load_tasks((root / ".atlas" / "tasks"), include_archived=True)
+            if normalize_requirement_ref(root, t.get("requirement_root", ""))
+            == req_root_rel
+        ]
+    except (PlanError, OSError) as exc:
+        related = []
+        load_error = str(exc)
+        findings.append(f"任务账本不可读或存在重复 ID：{load_error}")
+    claim_findings: list[str] = []
+    for task in related:
+        items_path = Path(task["_dir"]) / REQUIREMENT_ITEMS_FILE
+        if not items_path.is_file():
+            continue
+        try:
+            rows = first_table(
+                strip_fences(items_path.read_text(encoding="utf-8", errors="replace")),
+                ("来源",))
+        except (OSError, UnicodeError) as exc:
+            claim_findings.append(f"任务 {task.get('id')} 领取表不可读：{exc}")
+            continue
+        if not rows or not any("来源" in cell for cell in rows[0]):
+            continue
+        src_idx = next(i for i, cell in enumerate(rows[0]) if "来源" in cell)
+        for row in rows[1:]:
+            source = row[src_idx].strip() if len(row) > src_idx else ""
+            match = SOURCE_REF_RE.match(source)
+            if match and normalize_requirement_ref(root, match.group("path")) != req_root_rel:
+                claim_findings.append(
+                    f"任务 {task.get('id')} 领取来源 {match.group('path')!r} "
+                    f"与 {req_root_rel!r} 不一致：拒绝跨落点冒领")
+    findings.extend(claim_findings)
+    all_closed = (bool(req_dir) and valid_type and not load_error and not relation_findings
+                  and not claim_findings and bool(related) and all(
+                      t.get("_archived") and t.get("status") == "completed" for t in related))
+    if not all_closed:
+        writeback = "pending"
+    elif kind == "缺陷":
+        writeback = "conditional"
+    else:
+        writeback = "required"
+    if req_dir is None:
+        findings.append("需求落点无法解析为唯一合法目录")
+    elif not valid_type:
+        findings.append(f"需求类型非法：{declared_type!r}")
+    return {
+        "requirement_root": req_root_rel,
+        "type": kind,
+        "all_cards_closed": all_closed,
+        "product_fact_writeback": writeback,
+        "requirement_status_target": "已收口" if all_closed else None,
+        "findings": findings,
+    }
+
+
+def _refresh_staged_topology(root: Path, options: dict) -> dict:
+    with tempfile.TemporaryDirectory(prefix="atlas-finish-topology-") as temporary:
+        source_root = Path(temporary)
+        checked_out = subprocess.run(["git", "checkout-index", "--all", f"--prefix={source_root}/"],
+                                     cwd=root, capture_output=True, text=True, timeout=60)
+        if checked_out.returncode != 0:
+            raise TopologyError("staged index 不可物化：" + checked_out.stderr.strip())
+        return refresh_topology(root, source_root=source_root, **options)
 
 
 def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
@@ -567,7 +720,9 @@ def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
 
     if not t_dir.is_dir():
         raise FinishError(f"任务目录不存在：{t_dir}", cause="no_task_card")
-    if archive_month(t_dir, tasks_root) is None:
+    if receipt_mode(root) == "off":
+        raise FinishError("receipt off 模式下不能完成或归档任务", cause="receipt_unverified")
+    if archive_month(t_dir, tasks_root, t_id) is None:
         archive_dest = tasks_root / ARCHIVE_DIR / date.today().strftime("%Y-%m") / t_id
         if archive_dest.exists():
             raise FinishError(
@@ -579,10 +734,33 @@ def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
     # 路径则头条病案永远到不了台账；fingerprint 幂等兜底复跑重复）。
     deferred_info = extract_deferred_findings(root, task, t_dir)
 
-    if not force:
+    bug_check = validate_backflow(root, task)
+    if bug_check["findings"]:
+        raise FinishError(f"任务 {t_id} 无法收口：{'；'.join(bug_check['findings'])}",
+                          cause=bug_check["cause"])
+    bug_artifacts = set(bug_check.get("artifacts") or {})
+    review_dir: str | None = None
+    if bug_check["applicable"]:
+        passed, reason, cause = check_task_review_passed(
+            root, t_id, bug_artifacts=bug_artifacts)
+        if not passed:
+            raise FinishError(f"任务 {t_id} 无法收口：{reason}", cause=cause)
+        review_dir = reason
+        try:
+            review_data = json.loads((Path(reason) / "review.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise FinishError(f"变更/缺陷审查锚不可读：{exc}", cause="environment")
+        anchored = validate_backflow(root, task, review_data)
+        if anchored["findings"]:
+            raise FinishError(f"任务 {t_id} 无法收口：{'；'.join(anchored['findings'])}",
+                              cause=anchored["cause"])
+    elif not force:
         passed, reason, cause = check_task_review_passed(root, t_id)
         if not passed:
             raise FinishError(f"任务 {t_id} 无法收口：{reason}", cause=cause)
+        review_dir = reason
+    if force and receipt_mode(root) == "enforce":
+        raise FinishError("receipt enforce 模式下 --force 不能生成完成凭据", cause="review_not_passed")
 
     e2e = check_e2e_precondition(root, task)
     if e2e["status"] == "FAIL":
@@ -594,6 +772,185 @@ def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
     if structure["status"] == "FAIL":
         raise FinishError(f"任务 {t_id} 无法收口：{structure['reason']}",
                           cause="freshness_fail")
+
+    # P2 shadow 消费：仅 resolves_incidents/doc_ids 进入 scope；shadow 不阻断旧任务。
+    try:
+        incident_results = validate_task_incidents(
+            root, task, force=force,
+            mode="off" if incident_mode(root) == "off" else "enforce")
+        docs_result = (check_docs_for_ids(root, task.get("doc_ids") or [],
+                                          mode=docs_mode(root))
+                       if task.get("doc_ids") else None)
+        topology_options = {}
+        topology_path = root / ".adapter-out/topology.json"
+        if topology_path.is_file():
+            try:
+                topology_data = json.loads(topology_path.read_text(encoding="utf-8"))
+                topology_options = topology_data.get("inputs") or {}
+                if os.environ.get("ATLAS_TOPOLOGY_OWNER"):
+                    topology_options["owner"] = os.environ["ATLAS_TOPOLOGY_OWNER"]
+                if os.environ.get("ATLAS_TOPOLOGY_DUE"):
+                    topology_options["due"] = os.environ["ATLAS_TOPOLOGY_DUE"]
+                pointer_path = root / ".adapter-out/topology/manifest.json"
+                if pointer_path.is_file():
+                    topology_options.setdefault("adapter", json.loads(pointer_path.read_text()).get("adapter", "all"))
+            except (OSError, ValueError):
+                topology_options = {}
+        topology_options["mode"] = topology_mode(root)
+        topology_result = (_refresh_staged_topology(root, topology_options)
+                           if task.get("topology_required") else None)
+        if topology_result and topology_result.get("verdict") == "UNVERIFIED" \
+                and topology_result.get("cause") == "topology_unverified":
+            topology_data = json.loads((root / ".adapter-out/topology.json").read_text(encoding="utf-8"))
+            ok_staged, staged_output = _git_out(root, "diff", "--cached", "--name-only",
+                                                "--diff-filter=ACDMRT", "-z")
+            if ok_staged:
+                staged = [item for item in staged_output.split("\0") if item]
+            else:
+                staged = staged_files(root)
+                if staged is None:
+                    raise TopologyError("暂存面不可判定，不能降级动态拓扑 scope")
+            topology_result = scope_topology_result(topology_result, topology_data, staged)
+    except (IncidentError, DocsGovernanceError, TopologyError, OSError, ValueError) as exc:
+        raise FinishError(f"治理引用无法校验：{exc}", cause="environment") from exc
+    for governed in incident_results + ([docs_result] if docs_result else []) + ([topology_result] if topology_result else []):
+        if governed.get("rc") != 0:
+            cause = governed.get("cause")
+            if not cause and governed.get("verdict") == "UNVERIFIED":
+                cause = {"incident": "incident_unverified", "topology": "topology_unverified",
+                         "docs": "docs_unverified", "semantic": "contract_unverified",
+                         "classification": "calibration_unverified", "migration": "migration_unverified",
+                         "receipt": "receipt_unverified"}.get(governed.get("module"), "environment")
+            cause = cause or {
+                "incident": "incident_not_resolved", "topology": "topology_stale",
+                "docs": "docs_stale", "semantic": "contract_stale",
+            }.get(governed.get("module"), "environment")
+            raise FinishError(f"任务 {t_id} 无法收口：" + "; ".join(
+                item.get("message", "") for item in governed.get("findings", [])), cause=cause)
+
+    classification_result = None
+    calibrated = None
+    expected_digest = None
+    if task.get("classification_required"):
+        try:
+            classification_result = _classification_result(root, None)
+            expected_digest = task.get("classification_input_digest")
+            if classification_result["input_digest"] != expected_digest:
+                raise FinishError("任务分类结果 input_digest 与任务输入不符", cause="calibration_unverified")
+        except (ReceiptError, OSError, ValueError) as exc:
+            raise FinishError(f"任务 {t_id} 分类结果未通过：{exc}", cause="calibration_unverified") from exc
+        calibration_validator = Path(__file__).resolve().parents[1] / "validators" / "validate_calibration.py"
+        calibration_run = subprocess.run([sys.executable, str(calibration_validator), "--root", str(root), "--json"],
+                                         capture_output=True, text=True, timeout=60)
+        calibrated = json.loads(calibration_run.stdout)
+        if calibrated["rc"] != 0:
+            raise FinishError("分类校准未通过：" + "; ".join(f["message"] for f in calibrated["findings"]),
+                              cause=calibrated.get("cause") or "calibration_unverified")
+        if calibrated.get("decision") != "enforce":
+            raise FinishError("classification_required 只接受 enforce 校准决策", cause="calibration_unverified")
+        ledger = json.loads((root / ".atlas/runs/governance-calibration.json").read_text(encoding="utf-8"))
+        if classification_result["decision"] == "auto":
+            thresholds = ledger.get("thresholds") or {}
+            if classification_result.get("scorer_version") != ledger.get("threshold_selection", {}).get("scorer_version") \
+                    or classification_result.get("thresholds") != thresholds \
+                    or classification_result["score"] < thresholds.get("top1_score", 1) \
+                    or classification_result["margin"] < thresholds.get("margin", 1):
+                raise FinishError("任务分类 scorer/threshold/分数与校准账本不符", cause="calibration_unverified")
+
+    receipt_result = None
+    if receipt_mode(root) == "enforce":
+        try:
+            validate_workflow_origin(root, t_id,
+                                     (Path(review_dir) / "review.json").relative_to(root).as_posix())
+        except ReceiptError as exc:
+            raise FinishError(f"任务 {t_id} 缺有效 workflow verify 来源：{exc}", cause="review_not_passed") from exc
+        scope = ["workflow"]
+        governed_results = [{"module": "workflow", "verdict": "PASS", "rc": 0,
+                             "digest": canonical_digest({"review": review_dir})}]
+        module_modes = {"workflow": "enforce"}
+        if task.get("clause_ids"):
+            scope.append("semantic")
+            semantic_validator = Path(__file__).resolve().parents[1] / "validators" / "validate_contracts.py"
+            semantic_run = subprocess.run([sys.executable, str(semantic_validator), "--root", str(root), "--json"],
+                                          capture_output=True, text=True, timeout=180)
+            semantic = json.loads(semantic_run.stdout)
+            module_modes["semantic"] = semantic["mode"]
+            if semantic["rc"] != 0:
+                raise FinishError("Semantic 契约未通过：" + "; ".join(f["message"] for f in semantic["findings"]),
+                                  cause=semantic.get("cause") or "contract_unverified")
+            governed_results.append({key: semantic[key] for key in ("module", "verdict", "rc")} | {"digest": canonical_digest(semantic)})
+        if task.get("doc_ids"):
+            scope.append("docs")
+            module_modes["docs"] = docs_mode(root)
+        if task.get("resolves_incidents"):
+            scope.append("incident")
+            module_modes["incident"] = incident_mode(root)
+        if task.get("topology_required"):
+            scope.append("topology")
+            module_modes["topology"] = topology_mode(root)
+        if task.get("classification_required"):
+            scope.append("classification")
+            module_modes["classification"] = calibrated["decision"]
+            governed_results.append({key: calibrated[key] for key in ("module", "verdict", "rc")} | {"digest": canonical_digest(calibrated)})
+        if task.get("source_manifest"):
+            scope.append("migration")
+            migration_validator = Path(__file__).resolve().parents[1] / "validators" / "validate_migration.py"
+            migration_run = subprocess.run([sys.executable, str(migration_validator), "--root", str(root), "--json"],
+                                           capture_output=True, text=True, timeout=60)
+            migrated = json.loads(migration_run.stdout)
+            module_modes["migration"] = migrated["mode"]
+            if migrated["rc"] != 0:
+                raise FinishError("迁移证据未通过：" + "; ".join(f["message"] for f in migrated["findings"]),
+                                  cause=migrated.get("cause") or "migration_unverified")
+            governed_results.append({key: migrated[key] for key in ("module", "verdict", "rc")} | {"digest": canonical_digest(migrated)})
+        if incident_results:
+            incident_summary = {
+                "module": "incident",
+                "verdict": "PASS" if all(item["rc"] == 0 for item in incident_results) else "FAIL",
+                "rc": 0 if all(item["rc"] == 0 for item in incident_results) else next(
+                    item["rc"] for item in incident_results if item["rc"] != 0),
+                "digest": canonical_digest(incident_results),
+            }
+            governed_results.append(incident_summary)
+        governed_results += [{key: item[key] for key in ("module", "verdict", "rc")} | {"digest": canonical_digest(item)}
+                             for item in ([docs_result] if docs_result else []) + ([topology_result] if topology_result else [])]
+        if any(mode != "enforce" for mode in module_modes.values()):
+            blocked_module = next(name for name, mode in module_modes.items() if mode != "enforce")
+            cause = {"semantic": "contract_unverified", "incident": "incident_unverified",
+                     "docs": "docs_unverified", "topology": "topology_unverified",
+                     "classification": "calibration_unverified", "migration": "migration_unverified",
+                     "receipt": "receipt_unverified"}.get(blocked_module, "environment")
+            raise FinishError("receipt enforce 要求 in-scope 模块均为 enforce；当前 " + json.dumps(module_modes, sort_keys=True), cause=cause)
+        ok_base, base = _git_out(root, "rev-parse", "HEAD")
+        if not ok_base:
+            raise FinishError("receipt base HEAD 不可得", cause="environment")
+        try:
+            receipt = build_receipt(root=root, unit=t_id, task_id=t_id, base=base,
+                                    validators=governed_results, in_scope_modules=scope,
+                                    module_modes=module_modes,
+                                    review_path=(Path(review_dir).absolute().relative_to(root).as_posix() + "/review.json"),
+                                    requirement_id=task.get("requirement_root"), clause_ids=task.get("clause_ids") or [],
+                                    incident_ids=task.get("incident_ids") or [], resolves_incidents=task.get("resolves_incidents") or [],
+                                    doc_ids=task.get("doc_ids") or [], topology_refs=task.get("topology_refs") or [],
+                                    topology_required=bool(task.get("topology_required")), migration_required=bool(task.get("source_manifest")),
+                                    classification_required=bool(task.get("classification_required")),
+                                    classification_result=classification_result,
+                                    classification_input_digest=expected_digest,
+                                    review_origin="workflow", force=False)
+            receipt_result = verify_receipt(root, mode="enforce", check_current_tree=True,
+                                            expected_unit=t_id, expected_task_id=t_id,
+                                            expected_validator_digests={item["module"]: item["digest"] for item in governed_results})
+            if receipt_result["rc"] != 0:
+                raise FinishError("；".join(item["message"] for item in receipt_result["findings"]),
+                                  cause=receipt_result.get("cause") or "receipt_unverified")
+        except FinishError:
+            raise
+        except ReceiptError as exc:
+            raise FinishError(f"receipt 验证失败：{exc}", cause="receipt_stale") from exc
+        except SemanticError as exc:
+            raise FinishError(f"receipt Semantic 验证失败：{exc}", cause="contract_unverified") from exc
+        except (OSError, ValueError) as exc:
+            raise FinishError(f"receipt 验证失败：{exc}", cause="environment") from exc
 
     # 更新 task.json 状态为 completed（E2E 前置结论一并落盘，issue #69）
     task_json_file = t_dir / "task.json"
@@ -608,13 +965,20 @@ def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
     meta["status"] = "completed"
     meta["e2e_precondition"] = e2e
     meta["structure_freshness"] = structure
+    meta["governance_precondition"] = {"incidents": incident_results, "docs": docs_result,
+                                       "topology": topology_result, "receipt": receipt_result}
     atomic_write_json(task_json_file, meta)
 
     # 归档（issue #70）：completed 任务移出活跃区；幂等，失败显式报错
     archived = archive_task(root, tasks_root, t_dir, t_id)
 
-    # 检查整体工作流是否全部收工（含归档任务）
-    all_tasks = load_tasks(tasks_root, include_archived=True)
+    # 检查整体工作流是否全部收工（含归档任务）；账本读取失败不得把已归档任务变成崩溃现场。
+    task_load_error: str | None = None
+    try:
+        all_tasks = load_tasks(tasks_root, include_archived=True)
+    except (PlanError, OSError) as exc:
+        all_tasks = [{**task, "status": "completed", "_archived": True}]
+        task_load_error = str(exc)
     total = len(all_tasks)
     completed_count = sum(1 for t in all_tasks if t.get("status") == "completed")
 
@@ -623,9 +987,25 @@ def finish_task(root: Path, task: dict, *, force: bool = False) -> dict:
         "status": "completed",
         "total_tasks": total,
         "completed_tasks": completed_count,
-        "all_done": (total > 0 and completed_count == total),
+        "all_done": (task_load_error is None and total > 0 and completed_count == total),
+        "task_load_error": task_load_error,
+        "requirement_closeout": (
+            requirement_closeout(root, task["requirement_root"])
+            if task.get("requirement_root") else None),
+        "bug_backflow": {
+            "applicable": bug_check["applicable"],
+            "artifacts": sorted(bug_artifacts),
+            "review": review_dir,
+        },
+        "change_backflow": {
+            "applicable": bug_check["applicable"],
+            "artifacts": sorted(bug_artifacts),
+            "review": review_dir,
+        },
         "e2e_precondition": e2e,
         "structure_freshness": structure,
+        "governance_precondition": {"incidents": incident_results, "docs": docs_result,
+                                    "topology": topology_result, "receipt": receipt_result},
         "deferred_registration": deferred_info,
         "archived": archived,
     }

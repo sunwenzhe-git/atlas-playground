@@ -21,14 +21,18 @@
   finish 的门红（review 未过/封口红/新鲜度/E2E red）⇒ 1，其 no_review_report/
   environment 类 ⇒ 2。纯标准库。
 """
+# ATLAS_CHANGE_AUTO_V1
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -36,14 +40,20 @@ HERE = Path(__file__).resolve().parent
 if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
+from _support.layout import LayoutError, load_layout  # noqa: E402
+from _support.bug_backflow import (  # noqa: E402
+    CHANGE_TYPES, resolve_defect_root, strict_requirement_fields, validate_backflow,
+)
 from _support.workflow_plan import (  # noqa: E402
     decompose_requirement, write_task_card, load_tasks, PlanError,
-    REQUIREMENT_ITEMS_FILE, REQUIREMENT_DOC_FILE, detect_requirement_root,
-    requirement_pointer_text
+    ARCHIVE_DIR, REQUIREMENT_ITEMS_FILE, REQUIREMENT_DOC_FILE, detect_requirement_root,
+    requirement_pointer_text, requirement_relation_findings,
+    logical_requirement_root_ref, resolve_requirement_root
 )
 from _support.workflow_verify import (  # noqa: E402
     coverage_matrix_findings, requirement_root_findings, read_requirement_status,
-    mechanism_doc_findings
+    mechanism_doc_findings, mechanism_dead_declare_findings,
+    mechanism_declaration_verdict, discover_mechanism_docs
 )
 from _support.workflow_dispatch import (  # noqa: E402
     get_next_runnable_task, dispatch_task, DispatchError
@@ -52,8 +62,9 @@ from _support.workflow_finish import (  # noqa: E402
     finish_task, check_task_review_passed, FinishError, archive_task, archive_month,
     scan_review_rounds, deferred_open_count
 )
+from _support.workflow_receipt import create_workflow_origin
 from _support.workflow_causes import (  # noqa: E402
-    EXIT_BUDGET, FALLBACK_CAUSE, charged_count, exit_code_for, load_attempts,
+    EXIT_BUDGET, EXIT_USAGE, FALLBACK_CAUSE, charged_count, exit_code_for, load_attempts,
     max_verify_attempts, record_attempt
 )
 from _support.workflow_context import select_specs, render_specs  # noqa: E402
@@ -100,26 +111,48 @@ def _prune_orphan_cards(tasks_dir: Path, unit: str, keep: set[str]) -> None:
 def cmd_plan(args: argparse.Namespace, root: Path) -> int:
     req_text = ""
     req_root: Path | None = None
+    req_rel: str | None = None
     if args.requirement:
         p = Path(args.requirement)
         if not p.is_absolute():
             p = root / p
         # 需求落点模式判定（RFC-20261122-03）：指向含 requirement.md 的目录或该文件本身；
         # 否则直填模式（旧行为逐字节不变）。
-        req_root = detect_requirement_root(p)
+        req_root = detect_requirement_root(p, root)
         if req_root is not None:
-            req_text = (req_root / REQUIREMENT_DOC_FILE).read_text(encoding="utf-8")
-            # 确认门软校验（纪律面 WARN，不拦停；状态机：候选→已确认→已拆→已收口）
-            status = read_requirement_status(req_root)
+            try:
+                if resolve_requirement_root(root, req_root) is None:
+                    return die(f"需求落点路径非法：{req_root}（须位于配置资产根的 requirements/<slug>/）")
+                req_rel = logical_requirement_root_ref(root, req_root)
+                req_text = (req_root / REQUIREMENT_DOC_FILE).read_text(encoding="utf-8")
+                # 确认门软校验（纪律面 WARN，不拦停；状态机：候选→已确认→已拆→已收口）
+                status = read_requirement_status(req_root)
+                relation_findings = requirement_relation_findings(root, req_root)
+            except (LayoutError, OSError) as exc:
+                return die(f"需求落点不可读或布局非法：{exc}")
             if status is None:
                 print("WARN（需求落点）: requirement.md 缺「**状态**：」状态行——确认门未留痕"
                       "（RFC-20261122-03）", file=sys.stderr)
             elif status == "候选":
                 print("WARN（需求落点）: 落点状态 = 候选（未确认先拆）——先过确认门再拆卡",
                       file=sys.stderr)
+            for finding in relation_findings:
+                print(f"WARN（需求落点）: {finding}", file=sys.stderr)
         elif p.is_file():
             req_text = p.read_text(encoding="utf-8")
         else:
+            ref_text = str(args.requirement).strip()
+            try:
+                assets_rel = load_layout(root).assets_root.resolve().relative_to(
+                    root.resolve()).as_posix()
+                requirement_prefix = f"{assets_rel}/requirements/"
+            except (LayoutError, ValueError):
+                requirement_prefix = "product/requirements/"
+            path_like = (Path(ref_text).is_absolute()
+                         or ref_text.startswith("requirements/")
+                         or ref_text.startswith(requirement_prefix))
+            if path_like:
+                return die(f"需求落点引用无法解析：{args.requirement}")
             req_text = args.requirement
     else:
         req_text = f"需求工作单元 {args.unit}"
@@ -130,17 +163,35 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
         return die(str(exc))
 
     tasks_dir = _tasks_root(root)
+    try:
+        existing_tasks = load_tasks(tasks_dir, include_archived=True)
+        reserved_archive_ids = {
+            t["id"] for t in existing_tasks
+            if ARCHIVE_DIR in Path(t["_dir"]).relative_to(tasks_dir).parts
+        }
+    except PlanError as exc:
+        return die(str(exc))
+    archive_dir = tasks_dir / ARCHIVE_DIR
+    if archive_dir.is_dir():
+        for child in archive_dir.iterdir():
+            if not child.is_dir():
+                continue
+            if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", child.name):
+                reserved_archive_ids.update(
+                    grandchild.name for grandchild in child.iterdir()
+                    if grandchild.is_dir())
+            else:
+                reserved_archive_ids.add(child.name)
+    for t in tasks:
+        if t["id"] in reserved_archive_ids:
+            return die(f"任务 ID {t['id']} 已存在于归档命名空间，禁止重建同 ID 活跃卡")
     created: list[dict] = []
     for t in tasks:
         paths = [str(p) for p in (getattr(args, "paths", None) or []) if str(p).strip()]
         if paths:
             t["paths"] = paths
-        req_rel: str | None = None
         if req_root is not None:
-            try:
-                req_rel = str(req_root.resolve().relative_to(root.resolve())).replace("\\", "/")
-            except ValueError:
-                req_rel = str(req_root.resolve())  # 仓外落点：绝对路径兜底（对账仍可读）
+            assert req_rel is not None
             # 落点模式：卡 §1 正文指针化——需求正文唯一住址在落点，卡不复制正文
             t["details"] = requirement_pointer_text(req_rel)
         t_dir = tasks_dir / t["id"]
@@ -279,6 +330,132 @@ def _next_review_round(root: Path, unit: str) -> int:
     return max(rounds) + 1 if rounds else 1
 
 
+def _mech_verdict_lines(violations: list[dict]) -> list[str]:
+    """判决 FAIL 人读行（RFC-20261123-01 §2.2）：每条带出路 + 可复制申报行/落点
+    （治手打路径口径分歧与 run 子卡解析后「申报放错目录」）。"""
+    lines: list[str] = []
+    for v in violations:
+        if v["kind"] == "undeclared":
+            preview = "、".join(v["hits"][:3]) + ("…" if len(v["hits"]) > 3 else "")
+            lines.append(
+                f"{v['doc']} 可能被本次改动触及（命中 {len(v['hits'])} 文件：{preview}）"
+                f"但未跟改且未申报——查看该机制篇是否跟改：跟改后一并暂存，或在 "
+                f"{v['declare_path']} 加行：{v['template']}")
+        elif v["kind"] == "invalid_paths":
+            bad = ", ".join(repr(g) for g in v["hits"])
+            lines.append(
+                f"{v['doc']} 的 mechanism-paths 含非法 glob {bad}："
+                "词表只认字面路径与 dir/**（两档，RFC-20261123-01）——修正后重跑")
+        else:
+            lines.append(
+                f"申报文件不可解析（fail-closed）：{v['hits'][0]}——修正 "
+                f"{v['declare_path']}（合法行 = `- <篇路径>: not-involved: <理由>`，"
+                "RFC-20261123-01）")
+    return lines
+
+
+def _topology_precheck_needed(root: Path, topology: dict, staged: list[str]) -> bool:
+    from _support.runtime_topology import scan_sources
+    scan_globs = topology.get("inputs", {}).get("scan_globs") or []
+    current, errors = scan_sources(root, scan_globs)
+    baseline = set(topology.get("source_files") or [])
+    staged = set(staged)
+    matched = any(fnmatch.fnmatch(path, pattern)
+                  or (pattern.startswith("**/") and fnmatch.fnmatch(path, pattern[3:]))
+                  for path in staged for pattern in scan_globs)
+    return bool(errors or matched or staged & (set(current) | baseline))
+
+
+def _check_staged_topology(root: Path, mode: str) -> dict:
+    from _support.runtime_topology import check_topology
+    with tempfile.TemporaryDirectory(prefix="atlas-workflow-topology-") as temporary:
+        source_root = Path(temporary)
+        checked_out = subprocess.run(["git", "checkout-index", "--all", f"--prefix={source_root}/"],
+                                     cwd=root, capture_output=True, text=True, timeout=60)
+        if checked_out.returncode != 0:
+            return {"rc": 2, "cause": "topology_unverified",
+                    "findings": [{"message": "staged index 不可物化：" + checked_out.stderr.strip()}]}
+        return check_topology(root, mode=mode, source_root=source_root)
+def _change_task(root: Path, unit: str) -> dict | None:
+    try:
+        tasks = load_tasks(_read_tasks_root(root), include_archived=True)
+    except PlanError:
+        return None
+    return next((item for item in tasks if item.get("id") == unit), None)
+
+
+def _change_kind(root: Path, task: dict | None) -> str | None:
+    if not task or not task.get("requirement_root"):
+        return None
+    req_root = resolve_defect_root(root, Path(str(task["requirement_root"])).name)
+    if req_root is None:
+        return None
+    fields, findings = strict_requirement_fields(req_root)
+    if findings:
+        return None
+    kind = fields.get("类型")
+    return kind if kind in CHANGE_TYPES else None
+
+
+def _run_change_backflow(root: Path, task: dict) -> tuple[int, dict, str]:
+    cmd = [sys.executable, str(HERE / "atlas_change.py"), "--root", str(root),
+           "run", "--unit", task["id"], "--from", "staged", "--auto-stage", "--json"]
+    try:
+        result = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True,
+                                errors="replace", timeout=180)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return 2, {"status": "error", "cause": "environment",
+                   "message": f"自动回推无法启动：{exc}"}, ""
+    try:
+        payload = json.loads(result.stdout or "{}")
+    except json.JSONDecodeError:
+        payload = {"status": "error", "cause": "environment",
+                   "message": (result.stderr or result.stdout or "自动回推无 JSON 输出").strip()}
+    if not isinstance(payload, dict):
+        payload = {"status": "error", "cause": "environment",
+                   "message": "自动回推输出不是 object"}
+    return result.returncode, payload, (result.stderr or "").strip()
+
+
+def _change_pause(args: argparse.Namespace, tasks_root: Path, unit: str, *,
+                  cmd: str, cause: str, message: str, code: int | None = None) -> int:
+    record_attempt(tasks_root, unit, cmd=cmd, cause=cause)
+    if args.json:
+        print(json.dumps({"unit": unit, "status": "paused", "paused_reason": cause,
+                          "message": message}, ensure_ascii=False, indent=2))
+    rc = exit_code_for(cause) if code is None else code
+    return die(message, code=rc)
+
+
+def _verify_change_backflow(args: argparse.Namespace, root: Path, task: dict | None) -> int | None:
+    if args.dry_run or _change_kind(root, task) is None:
+        return None
+    assert task is not None
+    if not args.json:
+        print(f"atlas workflow verify @ {args.unit} 自动执行变更/缺陷回推...")
+    rc, payload, stderr = _run_change_backflow(root, task)
+    if rc != 0:
+        cause = str(payload.get("cause") or "bug_backflow_invalid")
+        conflicts = payload.get("conflicts") if isinstance(payload.get("conflicts"), list) else []
+        message = str(payload.get("message") or stderr or "自动回推失败")
+        if conflicts:
+            message = "回推存在未签字冲突：" + "、".join(
+                str(item.get("id") or item.get("path") or "?")
+                for item in conflicts if isinstance(item, dict))
+        return _change_pause(args, _read_tasks_root(root), args.unit, cmd="verify",
+                             cause=cause, message=message, code=rc if rc in (1, 2) else None)
+    checked = validate_backflow(root, task)
+    if checked["findings"]:
+        cause = checked["cause"] or "bug_backflow_pending"
+        message = "；".join(checked["findings"])
+        return _change_pause(args, _read_tasks_root(root), args.unit, cmd="verify",
+                             cause=cause, message=message)
+    if not args.json:
+        print(f"  自动回推通过：stage={payload.get('stage', '?')}，"
+              f"source={payload.get('source_sha256', '-')}")
+    return None
+
+
 def cmd_verify(args: argparse.Namespace, root: Path) -> int:
     if not args.unit:
         return die("verify 步骤必须指定 --unit <ID>")
@@ -290,6 +467,10 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
         record_attempt(tasks_root, args.unit, cmd="verify", cause="staged_empty")
         return _verify_paused(args, args.unit, "staged_empty",
                               "暂存区为空：请先实现并 `git add`，再运行 verify")
+    change_task = _change_task(root, args.unit)
+    change_rc = _verify_change_backflow(args, root, change_task)
+    if change_rc is not None:
+        return change_rc
     # 尝试预算门（RFC-20261122-07 §3.1.1；gates.md §2.1 同名行）：charged ≥ 上限
     # ⇒ 拒绝继续该单元（退出码 3 + budget_exceeded 留痕行），停下要求人工——不是放行。
     if not args.dry_run:
@@ -303,6 +484,86 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
                 "——修复实现后重试；确需放宽改 .atlas/config.yaml 的 "
                 "workflow.max_verify_attempts；直跑 `atlas review --staged` 属绕行面（人工责任）")
     round_no = getattr(args, "round", None) or _next_review_round(root, args.unit)
+    # 机制文档触及申报判决（RFC-20261123-01，前置判定带）：触及未跟改未申报 /
+    # mechanism-paths 词表非法 ⇒ FAIL rc1 + 扣预算，拦在审查启动前（忘申报不烧
+    # 一轮审查 token）。dry-run 不判决不记账不出红（与 staged_empty/预算门同契）。
+    mech_docs = None
+    if not args.dry_run:
+        mech_docs = discover_mechanism_docs(root)
+        violations = mechanism_declaration_verdict(
+            root, _staged_files(root), tasks_root, args.unit, docs=mech_docs)
+        if violations:
+            cause = ("mechanism_paths_invalid"
+                     if any(v["kind"] == "invalid_paths" for v in violations)
+                     else "mechanism_undeclared")
+            record_attempt(tasks_root, args.unit, cmd="verify", cause=cause)
+            for line in _mech_verdict_lines(violations):
+                print(f"FAIL（机制文档）: {line}", file=sys.stderr)
+            if args.json:
+                print(json.dumps({"unit": args.unit, "status": "gate_fail",
+                                  "cause": cause,
+                                  "violations": [{"doc": v["doc"], "kind": v["kind"],
+                                                  "hits": v["hits"]}
+                                                 for v in violations]},
+                                 ensure_ascii=False, indent=2))
+            return 1
+    topology_path = root / ".adapter-out/topology.json"
+    if not args.dry_run and topology_path.is_file():
+        from _support.runtime_topology import topology_mode
+        try:
+            topology_data = json.loads(topology_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            topology_data = {}
+        try:
+            precheck = _topology_precheck_needed(root, topology_data, _staged_files(root))
+        except (OSError, ValueError) as exc:
+            topology = {"rc": 2, "cause": "topology_unverified",
+                        "findings": [{"message": f"Topology 预检不可判定：{exc}"}]}
+        else:
+            if precheck:
+                topology = _check_staged_topology(root, topology_mode(root))
+            else:
+                topology = {"rc": 0, "cause": None, "findings": []}
+        if topology["rc"] != 0:
+            record_attempt(tasks_root, args.unit, cmd="verify", cause=topology["cause"])
+            if args.json:
+                print(json.dumps({"unit": args.unit, "status": "gate_fail",
+                                  "cause": topology["cause"], "findings": topology["findings"]},
+                                 ensure_ascii=False, indent=2))
+            for finding in topology["findings"]:
+                print(f"FAIL（Topology）: {finding['message']}", file=sys.stderr)
+            return topology["rc"]
+    if not args.dry_run:
+        from _support.docs_governance import DocsGovernanceError, check_docs_for_ids, docs_mode
+        from _support.incident import IncidentError, configured_mode as incident_mode, validate_task_incidents
+
+        task = next((item for item in load_tasks(_read_tasks_root(root)) if item.get("id") == args.unit), None)
+        if task is None:
+            return die(f"任务卡不存在：{args.unit}", exit_code_for("no_task_card"))
+        governed = []
+        try:
+            if task.get("resolves_incidents"):
+                governed.extend(validate_task_incidents(
+                    root, task, force=False,
+                    mode="off" if incident_mode(root) == "off" else "enforce"))
+            if task.get("doc_ids"):
+                governed.append(check_docs_for_ids(root, task.get("doc_ids") or [], mode=docs_mode(root)))
+        except (IncidentError, DocsGovernanceError, OSError, ValueError) as exc:
+            governed.append({"module": "governance", "rc": 2, "cause": "environment",
+                             "findings": [{"message": f"治理引用无法校验：{exc}"}]})
+        for result in governed:
+            if result.get("rc") == 0:
+                continue
+            cause = result.get("cause") or {
+                "incident": "incident_unverified", "docs": "docs_unverified",
+            }.get(result.get("module"), "environment")
+            record_attempt(tasks_root, args.unit, cmd="verify", cause=cause)
+            if args.json:
+                print(json.dumps({"unit": args.unit, "status": "gate_fail", "cause": cause,
+                                  "findings": result["findings"]}, ensure_ascii=False, indent=2))
+            for finding in result["findings"]:
+                print(f"FAIL（{result.get('module', 'Governance')}）: {finding['message']}", file=sys.stderr)
+            return result["rc"]
     cmd = [
         sys.executable, str(review_script),
         "--root", str(root),
@@ -324,14 +585,28 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
     # 缺口打到 stderr、不改退出码（升格 FAIL 另案）。
     # 落点模式（RFC-20261122-03）：逐卡对账之外再跑跨卡落点覆盖性与状态机对账。
     if pr.returncode == 0 and not args.dry_run:
+        passed, review_dir, review_cause = check_task_review_passed(root, args.unit)
+        if not passed:
+            return die(review_dir, exit_code_for(review_cause))
+        has_head = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=root,
+                                  capture_output=True, timeout=15).returncode == 0
+        if has_head:
+            try:
+                create_workflow_origin(root, args.unit,
+                                      (Path(review_dir) / "review.json").relative_to(root).as_posix())
+            except (OSError, ValueError) as exc:
+                return die(f"workflow verify 来源标记写入失败：{exc}", EXIT_USAGE)
         for finding in coverage_matrix_findings(_read_tasks_root(root) / args.unit):
             print(f"WARN（需求条目覆盖）: {finding}", file=sys.stderr)
         for finding in requirement_root_findings(root):
             print(f"WARN（需求落点）: {finding}", file=sys.stderr)
-        # 机制文档机器面（RFC-20261122-04，提示语族 WARN）：暂存区 diff ×
-        # 各篇 frontmatter `mechanism-paths:` 交集出声 + 疑似死 paths，
-        # 措辞锁「查看该机制篇是否跟改」，不改退出码。
-        for finding in mechanism_doc_findings(root, _staged_files(root)):
+        # 机制文档提示族残部（RFC-20261122-04 + RFC-20261123-01）：触及已升格
+        # 申报判决门（前置判定带）；此处只剩死 paths / 词表点名 / 死测试锚 /
+        # 申报死行 WARN，不改退出码。
+        for finding in mechanism_doc_findings(root, docs=mech_docs):
+            print(f"WARN（机制文档）: {finding}", file=sys.stderr)
+        for finding in mechanism_dead_declare_findings(root, tasks_root, args.unit,
+                                                       docs=mech_docs):
             print(f"WARN（机制文档）: {finding}", file=sys.stderr)
     # 失败入记账（RFC-20261122-07 双轨）：rc==1 = 报告（含 --check-cmd 并轨段）未过
     # ⇒ 扣预算；rc==2 = 会话待审 PENDING（审查未执行）⇒ 不扣；其余原生码归一为 1。
@@ -355,6 +630,37 @@ def _verify_paused(args: argparse.Namespace, unit: str, cause: str, msg: str) ->
     return die(msg, code=exit_code_for(cause))
 
 
+def _finish_change_backflow(args: argparse.Namespace, root: Path,
+                            task: dict) -> int | None:
+    if _change_kind(root, task) is None:
+        return None
+    checked = validate_backflow(root, task)
+    if not checked["findings"]:
+        return None
+    if not args.json:
+        print(f"atlas workflow finish @ {args.unit} 检测到回推缺失/过期，自动补跑...")
+    rc, payload, stderr = _run_change_backflow(root, task)
+    if rc != 0:
+        cause = str(payload.get("cause") or "bug_backflow_invalid")
+        conflicts = payload.get("conflicts") if isinstance(payload.get("conflicts"), list) else []
+        message = str(payload.get("message") or stderr or "自动回推失败")
+        if conflicts:
+            message = "回推存在未签字冲突：" + "、".join(
+                str(item.get("id") or item.get("path") or "?")
+                for item in conflicts if isinstance(item, dict))
+        return _change_pause(args, _read_tasks_root(root), args.unit, cmd="finish",
+                             cause=cause, message=message, code=rc if rc in (1, 2) else None)
+    checked = validate_backflow(root, task)
+    if checked["findings"]:
+        cause = checked["cause"] or "bug_backflow_pending"
+        return _change_pause(args, _read_tasks_root(root), args.unit, cmd="finish",
+                             cause=cause, message="；".join(checked["findings"]))
+    return _change_pause(
+        args, _read_tasks_root(root), args.unit, cmd="finish",
+        cause="change_backflow_reverify_required",
+        message="自动回推已生成或更新产物；请重跑 verify 生成新鲜审查锚后再 finish")
+
+
 def cmd_finish(args: argparse.Namespace, root: Path) -> int:
     if not args.unit:
         return die("finish 步骤必须指定 --unit <ID>")
@@ -369,6 +675,10 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
         print(f"$ # 校验 {args.unit} 的 review.json + E2E 前置 + 结构事实新鲜度，流转 completed 并归档 (dry-run)")
         return 0
 
+    change_rc = _finish_change_backflow(args, root, target_task)
+    if change_rc is not None:
+        return change_rc
+
     try:
         res = finish_task(root, target_task, force=args.force)
     except FinishError as exc:
@@ -382,6 +692,7 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
                               "paused_reason": cause}, ensure_ascii=False, indent=2))
         return die(str(exc), code=rc)
 
+    res["change_backflow"] = res.get("bug_backflow")
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
@@ -396,11 +707,24 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
         arch = res.get("archived") or {}
         if arch:
             print(f"  归档：{arch.get('status')} -> {arch.get('path')}")
+        change = res.get("change_backflow") or {}
+        if change.get("applicable"):
+            print(f"  变更/缺陷回推：{len(change.get('artifacts') or [])} 个封印产物；审查锚 {change.get('review')}")
         req_root = target_task.get("requirement_root")
-        if req_root:
-            # 收口双回写提醒（RFC-20261122-03 B5，纪律面不设门）
-            print(f"  回写提醒：① 需求落点 {req_root} 的条目按域沉淀回域级产品事实"
-                  "（FN/R/AC/文案规范表 + 变更记录）；② 落点状态行推进为「已收口」。")
+        closeout = res.get("requirement_closeout")
+        if req_root and closeout:
+            if closeout["product_fact_writeback"] == "conditional":
+                print(f"  回写提醒：缺陷 {req_root} 先比对既有产品事实；"
+                      "仅当事实缺失或错误时回写，否则只关闭缺陷。")
+            elif closeout["product_fact_writeback"] == "required":
+                print(f"  回写提醒：① 需求落点 {req_root} 的条目按域沉淀回产品事实"
+                      "（FN/R/AC/文案规范表 + 变更记录）；② 落点状态行推进为「已收口」。")
+            else:
+                for finding in closeout.get("findings", []):
+                    print(f"  回写阻断：{finding}")
+                if not closeout.get("findings"):
+                    print(f"  回写提醒：需求落点 {req_root} 仍有未归档或未 completed 关联卡，"
+                          "暂不推进落点状态。")
         print(f"  进度：{res['completed_tasks']}/{res['total_tasks']} 已完成")
         if res.get("all_done"):
             print("  ★ 全部工作单元已顺利完成收口！")
@@ -422,7 +746,7 @@ def cmd_archive(args: argparse.Namespace, root: Path) -> int:
     else:
         targets = all_tasks
     pending = [t for t in targets
-               if archive_month(Path(t["_dir"]), tasks_dir) is None]
+               if archive_month(Path(t["_dir"]), tasks_dir, t["id"]) is None]
     if args.dry_run:
         print(f"$ # 归档 {len(pending)} 项到 {tasks_dir / 'archive'}/{date.today():%Y-%m}"
               "（dry-run 不移动）")
@@ -529,13 +853,13 @@ def _staged_files(root: Path) -> list[str]:
     """暂存区改动清单（--no-renames：改名两侧都算改动，防丢旧路径的机制篇命中）。"""
     try:
         pr = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--no-renames"], cwd=str(root),
+            ["git", "diff", "--cached", "--name-only", "--no-renames", "-z"], cwd=str(root),
             capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.SubprocessError):
         return []
     if pr.returncode != 0:
         return []
-    return [ln.strip() for ln in pr.stdout.splitlines() if ln.strip()]
+    return [item for item in pr.stdout.split("\0") if item]
 
 
 def _with_unit(args: argparse.Namespace, unit: str) -> argparse.Namespace:
