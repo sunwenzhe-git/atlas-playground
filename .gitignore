@@ -1,1 +1,6 @@
 .atlas-evidence/
+.adapter-out/
+# atlas：装配包不入库；规范与任务账本入库（install.py 幂等维护）
+.atlas/*
+!.atlas/tasks/
+!.atlas/spec/

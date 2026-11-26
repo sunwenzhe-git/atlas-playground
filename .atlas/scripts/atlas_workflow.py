@@ -5,15 +5,21 @@
   Plan（大任务自动拆解）→ Dispatch（最小上下文分发）→ Verify（暂存区自动审查与测试并轨）→ Finish（收口归档）
 
 用法：
-  atlas workflow plan --unit <ID> [--requirement <TEXT_OR_FILE>]
+  atlas workflow plan --unit <ID> [--requirement <TEXT_OR_FILE|需求落点>]
   atlas workflow dispatch [--unit <ID>]
   atlas workflow verify --unit <ID> [--staged] [--check-cmd <CMD>]
   atlas workflow finish --unit <ID>
   atlas workflow status [--unit <ID>] [--all]
+  atlas workflow progress --unit <ID>   # 只读进度探针（RFC-20261122-02，不写盘不改状态）
   atlas workflow archive [--unit <ID>]
-  atlas workflow run --unit <ID> [--requirement <TEXT_OR_FILE>] [--check-cmd <CMD>]
+  atlas workflow run --unit <ID> [--requirement <TEXT_OR_FILE|需求落点>] [--check-cmd <CMD>]
 
-退出码：0 成功；1 门禁未通过/失败；2 参数错误/输入缺失。纯标准库。
+退出码（封闭分配，RFC-20261122-07，单源 `_support/workflow_causes.py`）：
+  0 成功；1 判定失败·门红（扣预算类）；2 用法错误/前置不满足/环境异常/流程顺序（不扣）；
+  3 verify 尝试预算超限暂停（要求人工）；130=中断（SIGINT 信号死亡天然产生，
+  无 die() 路径发出）。4–129 与 131+ 不分配。同一位点不同 cause 不同码：
+  finish 的门红（review 未过/封口红/新鲜度/E2E red）⇒ 1，其 no_review_report/
+  environment 类 ⇒ 2。纯标准库。
 """
 from __future__ import annotations
 
@@ -32,16 +38,26 @@ if str(HERE.parent) not in sys.path:
 
 from _support.workflow_plan import (  # noqa: E402
     decompose_requirement, write_task_card, load_tasks, PlanError,
-    REQUIREMENT_ITEMS_FILE
+    REQUIREMENT_ITEMS_FILE, REQUIREMENT_DOC_FILE, detect_requirement_root,
+    requirement_pointer_text
 )
-from _support.workflow_verify import coverage_matrix_findings  # noqa: E402
+from _support.workflow_verify import (  # noqa: E402
+    coverage_matrix_findings, requirement_root_findings, read_requirement_status,
+    mechanism_doc_findings
+)
 from _support.workflow_dispatch import (  # noqa: E402
     get_next_runnable_task, dispatch_task, DispatchError
 )
 from _support.workflow_finish import (  # noqa: E402
-    finish_task, check_task_review_passed, FinishError, archive_task, archive_month
+    finish_task, check_task_review_passed, FinishError, archive_task, archive_month,
+    scan_review_rounds, deferred_open_count
+)
+from _support.workflow_causes import (  # noqa: E402
+    EXIT_BUDGET, FALLBACK_CAUSE, charged_count, exit_code_for, load_attempts,
+    max_verify_attempts, record_attempt
 )
 from _support.workflow_context import select_specs, render_specs  # noqa: E402
+from _support.workflow_progress import progress_snapshot, render_progress  # noqa: E402
 
 
 def die(msg: str, code: int = 2) -> int:
@@ -83,11 +99,25 @@ def _prune_orphan_cards(tasks_dir: Path, unit: str, keep: set[str]) -> None:
 
 def cmd_plan(args: argparse.Namespace, root: Path) -> int:
     req_text = ""
+    req_root: Path | None = None
     if args.requirement:
         p = Path(args.requirement)
         if not p.is_absolute():
             p = root / p
-        if p.is_file():
+        # 需求落点模式判定（RFC-20261122-03）：指向含 requirement.md 的目录或该文件本身；
+        # 否则直填模式（旧行为逐字节不变）。
+        req_root = detect_requirement_root(p)
+        if req_root is not None:
+            req_text = (req_root / REQUIREMENT_DOC_FILE).read_text(encoding="utf-8")
+            # 确认门软校验（纪律面 WARN，不拦停；状态机：候选→已确认→已拆→已收口）
+            status = read_requirement_status(req_root)
+            if status is None:
+                print("WARN（需求落点）: requirement.md 缺「**状态**：」状态行——确认门未留痕"
+                      "（RFC-20261122-03）", file=sys.stderr)
+            elif status == "候选":
+                print("WARN（需求落点）: 落点状态 = 候选（未确认先拆）——先过确认门再拆卡",
+                      file=sys.stderr)
+        elif p.is_file():
             req_text = p.read_text(encoding="utf-8")
         else:
             req_text = args.requirement
@@ -105,11 +135,20 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
         paths = [str(p) for p in (getattr(args, "paths", None) or []) if str(p).strip()]
         if paths:
             t["paths"] = paths
+        req_rel: str | None = None
+        if req_root is not None:
+            try:
+                req_rel = str(req_root.resolve().relative_to(root.resolve())).replace("\\", "/")
+            except ValueError:
+                req_rel = str(req_root.resolve())  # 仓外落点：绝对路径兜底（对账仍可读）
+            # 落点模式：卡 §1 正文指针化——需求正文唯一住址在落点，卡不复制正文
+            t["details"] = requirement_pointer_text(req_rel)
         t_dir = tasks_dir / t["id"]
         if not args.dry_run:
             # plan 显式给过 --requirement ⇒ 需求驱动卡：同步写条目表 + 覆盖矩阵骨架
-            # （#72/#73 开工前置产物；重跑不覆盖已填内容）。
-            write_task_card(t_dir, t, with_requirement_items=bool(args.requirement))
+            # （#72/#73 开工前置产物；重跑不覆盖已填内容；落点模式写领取引用表）。
+            write_task_card(t_dir, t, with_requirement_items=bool(args.requirement),
+                            requirement_root_rel=req_rel)
         created.append({"id": t["id"], "title": t["title"], "dir": str(t_dir.relative_to(root))})
 
     if not args.dry_run:
@@ -122,6 +161,9 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
         print(f"atlas workflow plan @ {args.unit}   生成 {len(created)} 个工作单元：")
         for item in created:
             print(f"  - [{item['id']}] {item['title']} -> {item['dir']}")
+        if req_root is not None:
+            print(f"  落点模式：条目正文唯一住址 = {req_rel}/items.md；"
+                  "开工前在卡 requirement-items.md 写领取引用行（RFC-20261122-03）")
     return 0
 
 
@@ -182,8 +224,13 @@ def cmd_dispatch(args: argparse.Namespace, root: Path) -> int:
         print(f"  派工单就绪：{disp_file.relative_to(root)}")
         print(f"  请依据派工单实现代码，完成后暂存并运行 `atlas workflow verify --unit {target_task['id']}`")
         if (Path(disp_file).parent / REQUIREMENT_ITEMS_FILE).is_file():
-            print("  开工前：填 requirement-items.md（条目表逐条枚举，#72）；"
-                  "verify 前补全 coverage-matrix.md 四列覆盖（#73，空格/UNRESOLVED ⇒ WARN）")
+            if target_task.get("requirement_root"):
+                print(f"  开工前：在卡 requirement-items.md 写领取引用行"
+                      f"（来源 = {target_task['requirement_root']}#<ID>，RFC-20261122-03）；"
+                      "verify 前补全 coverage-matrix.md 四列覆盖（#73，空格/UNRESOLVED ⇒ WARN）")
+            else:
+                print("  开工前：填 requirement-items.md（条目表逐条枚举，#72）；"
+                      "verify 前补全 coverage-matrix.md 四列覆盖（#73，空格/UNRESOLVED ⇒ WARN）")
     return 0
 
 
@@ -222,16 +269,13 @@ def cmd_context(args: argparse.Namespace, root: Path) -> int:
 
 
 def _next_review_round(root: Path, unit: str) -> int:
-    """同 (unit, round) 的 findings 不得覆盖（骨架 §4）：按已有轮次自动递增。"""
-    findings = (root / "product" / "reviews"
-                / f"{date.today().isoformat()}-impl-review-{unit}" / "findings")
-    rounds: list[int] = []
-    if findings.is_dir():
-        pat = re.compile(rf"{re.escape(unit)}\.r(\d+)\.json")
-        for p in findings.iterdir():
-            m = pat.fullmatch(p.name)
-            if m:
-                rounds.append(int(m.group(1)))
+    """同 (unit, round) 的 findings 不得覆盖（骨架 §4）：按已有轮次自动递增。
+
+    轮号按日重置（只扫当日目录）；RFC-20261122-02 起走 `_support` 公共构造
+    `scan_review_rounds`，命名契约单源（探针跨日扫描共用同一构造）。
+    """
+    rounds = [r for (_d, r, _p) in
+              scan_review_rounds(root, unit, day=date.today().isoformat())]
     return max(rounds) + 1 if rounds else 1
 
 
@@ -240,8 +284,24 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
         return die("verify 步骤必须指定 --unit <ID>")
 
     review_script = HERE / "atlas_review.py"
+    tasks_root = _read_tasks_root(root)
     if not args.dry_run and not _has_staged_changes(root):
-        return die("暂存区为空：请先实现并 `git add`，再运行 verify", code=2)
+        # 前置态不扣预算（RFC-20261122-07 双轨），但入记账留观测痕
+        record_attempt(tasks_root, args.unit, cmd="verify", cause="staged_empty")
+        return _verify_paused(args, args.unit, "staged_empty",
+                              "暂存区为空：请先实现并 `git add`，再运行 verify")
+    # 尝试预算门（RFC-20261122-07 §3.1.1；gates.md §2.1 同名行）：charged ≥ 上限
+    # ⇒ 拒绝继续该单元（退出码 3 + budget_exceeded 留痕行），停下要求人工——不是放行。
+    if not args.dry_run:
+        charged = charged_count(tasks_root, args.unit)
+        limit = max_verify_attempts(root)
+        if charged >= limit:
+            record_attempt(tasks_root, args.unit, cmd="verify", cause="budget_exceeded")
+            return _verify_paused(
+                args, args.unit, "budget_exceeded",
+                f"任务 {args.unit} verify 尝试预算超限（charged {charged}/{limit}）：停下人工判断"
+                "——修复实现后重试；确需放宽改 .atlas/config.yaml 的 "
+                "workflow.max_verify_attempts；直跑 `atlas review --staged` 属绕行面（人工责任）")
     round_no = getattr(args, "round", None) or _next_review_round(root, args.unit)
     cmd = [
         sys.executable, str(review_script),
@@ -262,11 +322,37 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
     pr = subprocess.run(cmd, text=True)
     # 需求条目覆盖对账（#71/#72/#73，纪律面 WARN 起步）：独立审查通过后对账，
     # 缺口打到 stderr、不改退出码（升格 FAIL 另案）。
+    # 落点模式（RFC-20261122-03）：逐卡对账之外再跑跨卡落点覆盖性与状态机对账。
     if pr.returncode == 0 and not args.dry_run:
         for finding in coverage_matrix_findings(_read_tasks_root(root) / args.unit):
             print(f"WARN（需求条目覆盖）: {finding}", file=sys.stderr)
-    # 本命令的退出码契约 = 0/1/2；子步的原生码（如 7）归一到 1。
-    return pr.returncode if pr.returncode in (0, 1, 2) else 1
+        for finding in requirement_root_findings(root):
+            print(f"WARN（需求落点）: {finding}", file=sys.stderr)
+        # 机制文档机器面（RFC-20261122-04，提示语族 WARN）：暂存区 diff ×
+        # 各篇 frontmatter `mechanism-paths:` 交集出声 + 疑似死 paths，
+        # 措辞锁「查看该机制篇是否跟改」，不改退出码。
+        for finding in mechanism_doc_findings(root, _staged_files(root)):
+            print(f"WARN（机制文档）: {finding}", file=sys.stderr)
+    # 失败入记账（RFC-20261122-07 双轨）：rc==1 = 报告（含 --check-cmd 并轨段）未过
+    # ⇒ 扣预算；rc==2 = 会话待审 PENDING（审查未执行）⇒ 不扣；其余原生码归一为 1。
+    if pr.returncode != 0 and not args.dry_run:
+        cause = "no_review_report" if pr.returncode == 2 else "blocking_critical"
+        record_attempt(tasks_root, args.unit, cmd="verify", cause=cause)
+        rc = pr.returncode if pr.returncode in (0, 1, 2) else 1
+        if args.json:
+            print(json.dumps({"unit": args.unit, "status": "paused",
+                              "paused_reason": cause}, ensure_ascii=False, indent=2))
+        return rc
+    # 本命令的退出码契约 = 0/1/2/3；子步的原生码（如 7）归一到 1。
+    return pr.returncode if pr.returncode in (0, 1, 2, 3) else 1
+
+
+def _verify_paused(args: argparse.Namespace, unit: str, cause: str, msg: str) -> int:
+    """verify 前置/预算暂停出口：人读文案不变；--json 追加机器可读 paused_reason。"""
+    if args.json:
+        print(json.dumps({"unit": unit, "status": "paused", "paused_reason": cause},
+                         ensure_ascii=False, indent=2))
+    return die(msg, code=exit_code_for(cause))
 
 
 def cmd_finish(args: argparse.Namespace, root: Path) -> int:
@@ -280,13 +366,21 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
         return die(f"未找到任务卡 {args.unit}（不能对账本外任务收口）", code=2)
 
     if args.dry_run:
-        print(f"$ # 校验 {args.unit} 的 review.json + E2E 前置，流转 completed 并归档 (dry-run)")
+        print(f"$ # 校验 {args.unit} 的 review.json + E2E 前置 + 结构事实新鲜度，流转 completed 并归档 (dry-run)")
         return 0
 
     try:
         res = finish_task(root, target_task, force=args.force)
     except FinishError as exc:
-        return die(str(exc), code=1)
+        # 失败按 cause 双轨记账 + 分流退出码（RFC-20261122-07 §3.1.2：同一位点
+        # 不同 cause 不同码——门红/扣预算 ⇒ 1；前置/顺序/环境 ⇒ 2）。
+        cause = getattr(exc, "cause", None) or FALLBACK_CAUSE
+        record_attempt(tasks_dir, args.unit, cmd="finish", cause=cause)
+        rc = exit_code_for(cause)
+        if args.json:
+            print(json.dumps({"unit": args.unit, "status": "paused",
+                              "paused_reason": cause}, ensure_ascii=False, indent=2))
+        return die(str(exc), code=rc)
 
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
@@ -294,12 +388,19 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
         print(f"atlas workflow finish @ {args.unit}   status: completed")
         e2e = res.get("e2e_precondition") or {}
         print(f"  E2E 前置：{e2e.get('status', '?')} —— {e2e.get('reason', '')}")
+        st = res.get("structure_freshness") or {}
+        print(f"  结构事实：{st.get('status', '?')} —— {st.get('reason', '')}")
         acceptance = e2e.get("acceptance") or {}
         if acceptance:
             print(f"  验收走查：{acceptance.get('status', '?')} —— {acceptance.get('reason', '')}")
         arch = res.get("archived") or {}
         if arch:
             print(f"  归档：{arch.get('status')} -> {arch.get('path')}")
+        req_root = target_task.get("requirement_root")
+        if req_root:
+            # 收口双回写提醒（RFC-20261122-03 B5，纪律面不设门）
+            print(f"  回写提醒：① 需求落点 {req_root} 的条目按域沉淀回域级产品事实"
+                  "（FN/R/AC/文案规范表 + 变更记录）；② 落点状态行推进为「已收口」。")
         print(f"  进度：{res['completed_tasks']}/{res['total_tasks']} 已完成")
         if res.get("all_done"):
             print("  ★ 全部工作单元已顺利完成收口！")
@@ -327,7 +428,8 @@ def cmd_archive(args: argparse.Namespace, root: Path) -> int:
               "（dry-run 不移动）")
         return 0
     if args.unit and pending and pending[0].get("status") != "completed":
-        return die(f"任务 {args.unit} 尚未 completed，不能归档", code=1)
+        # 顺序错归「前置不满足」（RFC-20261122-07 退出码语义修正：非门红）
+        return die(f"任务 {args.unit} 尚未 completed，不能归档", code=2)
     if not pending:
         print("无待归档项（目标任务已归档或无可归档任务）")
         return 0
@@ -339,7 +441,9 @@ def cmd_archive(args: argparse.Namespace, root: Path) -> int:
         try:
             info = archive_task(root, tasks_dir, Path(t["_dir"]), t["id"])
         except FinishError as exc:
-            return die(str(exc), code=1)
+            # 归档类异常全为不扣预算类（state_transition/environment/no_task_card）⇒ 2
+            return die(str(exc),
+                       code=exit_code_for(getattr(exc, "cause", None) or FALLBACK_CAUSE))
         moved.append({"id": t["id"], **info})
     if args.json:
         print(json.dumps({"archived": moved}, ensure_ascii=False, indent=2))
@@ -361,10 +465,19 @@ def cmd_status(args: argparse.Namespace, root: Path) -> int:
         return 0
 
     if args.json:
+        # 尝试记账与 deferred 聚合（RFC-20261122-07 §3.1.1/§3.1.3）：逐卡附加，不改既有键
+        limit = max_verify_attempts(root)
+        for t in all_tasks:
+            rows, bad = load_attempts(tasks_dir, t["id"])
+            charged = sum(1 for r in rows if r.get("charged") is True)
+            t["attempts"] = {"charged": charged, "uncharged": max(len(rows) - charged, 0),
+                             "limit": limit, "bad_lines": bad}
+            t["deferred_open"] = deferred_open_count(Path(t["_dir"]))
         print(json.dumps({"tasks": all_tasks}, ensure_ascii=False, indent=2))
         return 0
 
     print(f"atlas workflow 任务台账（共 {len(all_tasks)} 项）：")
+    limit = max_verify_attempts(root)
     for t in all_tasks:
         stat = t.get("status", "unknown")
         icon = "✓" if stat == "completed" else ("▶" if stat == "in_progress" else "○")
@@ -372,6 +485,34 @@ def cmd_status(args: argparse.Namespace, root: Path) -> int:
         print(f"  {icon} [{t['id']}] {t.get('title')} ({stat}){suffix}")
         if t.get("acs"):
             print(f"      ACs: {', '.join(t['acs'])}")
+        # 尝试记账 + deferred 聚合（含归档卡：归档路径已知可读）
+        rows, bad = load_attempts(tasks_dir, t["id"])
+        charged = sum(1 for r in rows if r.get("charged") is True)
+        notes: list[str] = []
+        if rows or bad:
+            notes.append(f"attempts: charged {charged}/{limit}，"
+                         f"uncharged {max(len(rows) - charged, 0)}"
+                         + (f"，坏行 {bad}" if bad else ""))
+        open_def = deferred_open_count(Path(t["_dir"]))
+        if open_def:
+            notes.append(f"deferred 开放 {open_def}")
+        if notes:
+            print(f"      {'；'.join(notes)}")
+    return 0
+
+
+def cmd_progress(args: argparse.Namespace, root: Path) -> int:
+    """只读进度探针（RFC-20261122-02）：聚合四格既有证据，不写盘、不改状态、不做 AC 级判定。"""
+    if not args.unit:
+        return die("progress 步骤必须指定 --unit <ID>")
+    if getattr(args, "dry_run", False):
+        print(f"$ # progress dry-run：只读探针，不写盘、不改状态（探针本身即只读）")
+        return 0
+    snap = progress_snapshot(root, args.unit)
+    if args.json:
+        print(json.dumps(snap, ensure_ascii=False, indent=2))
+        return 0
+    print(render_progress(snap))
     return 0
 
 
@@ -382,6 +523,19 @@ def _has_staged_changes(root: Path) -> bool:
     except (OSError, subprocess.SubprocessError):
         return False
     return pr.returncode == 0 and bool(pr.stdout.strip())
+
+
+def _staged_files(root: Path) -> list[str]:
+    """暂存区改动清单（--no-renames：改名两侧都算改动，防丢旧路径的机制篇命中）。"""
+    try:
+        pr = subprocess.run(
+            ["git", "diff", "--cached", "--name-only", "--no-renames"], cwd=str(root),
+            capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if pr.returncode != 0:
+        return []
+    return [ln.strip() for ln in pr.stdout.splitlines() if ln.strip()]
 
 
 def _with_unit(args: argparse.Namespace, unit: str) -> argparse.Namespace:
@@ -483,6 +637,12 @@ def main() -> int:
     p_stat.add_argument("--all", action="store_true",
                         help="包含 .atlas/tasks/archive/<YYYY-MM>/ 中已归档的任务")
 
+    # progress（RFC-20261122-02 只读探针）
+    p_prog = sub.add_parser("progress", parents=[common],
+                            help="只读进度探针：聚合派工/暂存/审查轮次/覆盖矩阵四格"
+                                 "（不写盘、不改状态、不做 AC 级判定）")
+    p_prog.add_argument("--unit", required=True, help="进度查询的任务标识（须精确 ID，组标识会列成员）")
+
     # archive
     p_arc = sub.add_parser("archive", parents=[common],
                            help="把已 completed 的活跃任务迁入 .atlas/tasks/archive/<YYYY-MM>/"
@@ -510,6 +670,7 @@ def main() -> int:
         "verify": cmd_verify,
         "finish": cmd_finish,
         "status": cmd_status,
+        "progress": cmd_progress,
         "archive": cmd_archive,
         "run": cmd_run,
     }

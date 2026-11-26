@@ -1,34 +1,54 @@
 #!/usr/bin/env python3
-"""需求条目覆盖矩阵的 verify 期判据（#71/#72/#73，2026-11-21）。
+"""需求条目覆盖矩阵的 verify 期判据（#71/#72/#73，2026-11-21；落点模式 RFC-20261122-03）。
 
 纪律面 WARN 起步（升格 FAIL 另案）：`atlas workflow verify` 在独立审查通过后调用
-`coverage_matrix_findings`，把条目覆盖缺口以 WARN 行打到 stderr，不改退出码。
+`coverage_matrix_findings`（逐卡）与 `requirement_root_findings`（跨卡落点对账），
+把条目覆盖缺口以 WARN 行打到 stderr，不改退出码。
 契约落点：`shared/single-source.md` §4「需求原文优先序与条目覆盖」。
+
+机制文档机器面（RFC-20261122-04）：`mechanism_doc_findings`（触及提示 + 疑似死
+paths，**提示语措辞**——与缺口族 #71–#74 分族，防误升格；契约落点
+`shared/single-source.md` §1「机制叙事文档」行）。
 
 判据：
 - 卡目录无 `requirement-items.md` ⇒ 非需求驱动卡，沉默（不制造假阳性）；
-- 有条目表而 `coverage-matrix.md` 缺席 ⇒ WARN；
-- 条目表零数据行且未声明「无外部需求原件」⇒ WARN（枚举本身没做，#72）；
-- 矩阵格留空 / 值不在 {覆盖（…）/ 不涉及（…）/ UNRESOLVED} 词表 ⇒ 逐格 WARN；
-- UNRESOLVED ⇒ 聚合 WARN（待裁决面）；
-- 条目表 ⇔ 矩阵行 ID 双向差集 ⇒ WARN（漏行 / 幽灵行）。
+- 直填模式（表头含「原文」）：既有判据不变——矩阵缺席 / 零数据行未声明豁免 /
+  格留空 / 词表外 / UNRESOLVED / 条目⇔矩阵双向差集 ⇒ WARN；
+- 落点模式（表头含「来源」，RFC-20261122-03）：卡条目表 = 领取引用表，ID = 落点条目
+  ID、来源 = `<落点路径>#<落点ID>`；零领取未声明豁免 / 来源语法非法 / 引用 ID 与
+  本行 ID 不一致 ⇒ WARN；矩阵判据复用（行 = 领取 ID）；
+- `requirement_root_findings`（跨卡）：落点 `items.md` 缺席 / 零条目 / 漏领（落点条目
+  无任何卡领取）/ 幽灵引用（引用 ID 不在落点条目表）/ 状态机不一致（有卡领取但
+  状态候选或缺失；关联卡全部收口但状态未推进已收口；已拆但无关联卡）⇒ WARN。
 
+条目↔卡语义 = at-least-once 共担合法（同一条目跨卡实现是常态），按覆盖性不按计数。
 纯标准库。
 """
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
 from pathlib import Path
 
 ITEMS_FILE = "requirement-items.md"
 MATRIX_FILE = "coverage-matrix.md"
 MATRIX_COLUMNS = ("PRD", "设计文档", "实现", "E2E")
 NO_REQUIREMENT_MARKER = "无外部需求原件"
+# 落点模式（RFC-20261122-03）
+CLAIM_NONE_MARKER = "不承接需求条目"
+REQUIREMENT_DOC_FILE = "requirement.md"
+REQUIREMENT_ROOT_ITEMS_FILE = "items.md"
+REQUIREMENT_STATUSES = ("候选", "已确认", "已拆", "已收口")
+STATUS_LINE_RE = re.compile(r"^\*\*状态\*\*[：:]\s*(\S+)\s*$", re.MULTILINE)
+SOURCE_REF_RE = re.compile(r"^(?P<path>\S+)#(?P<id>\S+)$")
+ARCHIVE_DIR = "archive"
 
 _FENCE_RE = re.compile(r"^(```|~~~)")
 
 
-def _strip_fences(text: str) -> str:
+def strip_fences(text: str) -> str:
     """去围栏代码块（含条目原文中贴代码示例的情形），保留行结构。"""
     out: list[str] = []
     in_fence = False
@@ -41,9 +61,9 @@ def _strip_fences(text: str) -> str:
     return "\n".join(out)
 
 
-def _first_table(text: str, header_needles: tuple[str, ...]) -> list[list[str]] | None:
+def first_table(text: str, header_needles: tuple[str, ...]) -> list[list[str]] | None:
     """第一张表头含任一 needle 的 markdown 表（header 在首行）；无 ⇒ None。"""
-    lines = _strip_fences(text).splitlines()
+    lines = strip_fences(text).splitlines()
     for start, line in enumerate(lines):
         if not line.lstrip().startswith("|") or not any(n in line for n in header_needles):
             continue
@@ -62,6 +82,48 @@ def _first_table(text: str, header_needles: tuple[str, ...]) -> list[list[str]] 
     return None
 
 
+def read_requirement_status(req_root: Path) -> str | None:
+    """读需求落点 `requirement.md` 的状态行（`**状态**：<值>`）；缺失 ⇒ None。"""
+    doc = Path(req_root) / REQUIREMENT_DOC_FILE
+    if not doc.is_file():
+        return None
+    m = STATUS_LINE_RE.search(doc.read_text(encoding="utf-8", errors="replace"))
+    return m.group(1).strip() if m else None
+
+
+def _parse_claim_rows(
+    rows: list[list[str]], items_text: str
+) -> tuple[list[str], list[tuple[str, str]], list[str]]:
+    """落点模式卡条目表（领取引用表）解析：返回 (领取 ID, (路径, ID) 引用, findings)。"""
+    findings: list[str] = []
+    src_idx = next(i for i, c in enumerate(rows[0]) if "来源" in c)
+    ids: list[str] = []
+    refs: list[tuple[str, str]] = []
+    for row_no, row in enumerate(rows[1:], 1):
+        row_id = row[0].strip() if row else ""
+        src = row[src_idx].strip() if len(row) > src_idx else ""
+        if not row_id:
+            findings.append(f"{ITEMS_FILE} 第 {row_no} 行缺条目 ID（落点模式：ID = 落点条目 ID）")
+            continue
+        m = SOURCE_REF_RE.match(src)
+        if not m:
+            findings.append(
+                f"{ITEMS_FILE} 第 {row_no} 行（{row_id}）「来源」列非法：{src!r}"
+                "（须为 <落点路径>#<落点ID> 引用，不复制正文——RFC-20261122-03）")
+            continue
+        if m.group("id") != row_id:
+            findings.append(
+                f"{ITEMS_FILE} 第 {row_no} 行（{row_id}）「来源」引用 ID 不一致：{m.group('id')!r}")
+            continue
+        ids.append(row_id)
+        refs.append((m.group("path"), m.group("id")))
+    if not ids and CLAIM_NONE_MARKER not in items_text:
+        findings.append(
+            f"{ITEMS_FILE} 零领取行且未声明「{CLAIM_NONE_MARKER}」："
+            "落点模式卡须从落点 items.md 写引用行领取（RFC-20261122-03）")
+    return ids, refs, findings
+
+
 def coverage_matrix_findings(task_dir: Path) -> list[str]:
     """返回条目覆盖缺口清单（空 = 干净或非需求驱动卡）；调用方以 WARN 呈现。"""
     task_dir = Path(task_dir)
@@ -70,14 +132,19 @@ def coverage_matrix_findings(task_dir: Path) -> list[str]:
         return []  # plan 未带 --requirement 的卡：不判，不制造假阳性
 
     findings: list[str] = []
-    items_text = _strip_fences(items_path.read_text(encoding="utf-8", errors="replace"))
-    items_rows = _first_table(items_text, ("原文",))
-    item_ids = [r[0].strip() for r in items_rows[1:] if r and r[0].strip()] \
-        if items_rows else []
-    if not item_ids and NO_REQUIREMENT_MARKER not in items_text:
-        findings.append(
-            f"{ITEMS_FILE} 零数据行且未声明「{NO_REQUIREMENT_MARKER}」："
-            "条目枚举没做（#72 开工前置）")
+    items_text = strip_fences(items_path.read_text(encoding="utf-8", errors="replace"))
+    items_rows = first_table(items_text, ("原文", "来源"))
+    claim_mode = bool(items_rows) and any("来源" in c for c in items_rows[0])
+    if claim_mode:
+        item_ids, _refs, claim_findings = _parse_claim_rows(items_rows, items_text)
+        findings.extend(claim_findings)
+    else:
+        item_ids = [r[0].strip() for r in items_rows[1:] if r and r[0].strip()] \
+            if items_rows else []
+        if not item_ids and NO_REQUIREMENT_MARKER not in items_text:
+            findings.append(
+                f"{ITEMS_FILE} 零数据行且未声明「{NO_REQUIREMENT_MARKER}」："
+                "条目枚举没做（#72 开工前置）")
 
     matrix_path = task_dir / MATRIX_FILE
     if not matrix_path.is_file():
@@ -86,7 +153,7 @@ def coverage_matrix_findings(task_dir: Path) -> list[str]:
             "（每格 覆盖（位置）/ 不涉及（理由）/ UNRESOLVED 三选一）")
         return findings
 
-    matrix_rows = _first_table(
+    matrix_rows = first_table(
         matrix_path.read_text(encoding="utf-8", errors="replace"), MATRIX_COLUMNS)
     if matrix_rows is None:
         findings.append(
@@ -133,4 +200,358 @@ def coverage_matrix_findings(task_dir: Path) -> list[str]:
     ghost = [i for i in matrix_ids if i not in item_id_set]
     if ghost:
         findings.append(f"{MATRIX_FILE} 行 ID 不在条目表（幽灵行）：{'、'.join(ghost)}")
+    return findings
+
+
+def requirement_root_findings(root: Path) -> list[str]:
+    """需求落点 ⇄ Σ卡领取 覆盖性对账 + 状态机一致性（RFC-20261122-03，WARN 纪律面）。
+
+    扫描 `.atlas/tasks/`（含 archive）全部 task.json 中带 `requirement_root` 的卡，
+    按落点聚合领取 ID 集合（只认语法合法的引用行；非法单元格由逐卡
+    `coverage_matrix_findings` 负责），再对每个落点判：items.md 缺席 / 零条目 /
+    漏领 / 幽灵引用 / 状态机不一致。损坏卡在此沉默（损坏本身由 load_tasks 面负责）。
+    """
+    root = Path(root)
+    tasks_root = root / ".atlas" / "tasks"
+    if not tasks_root.is_dir():
+        return []
+
+    per_root: dict[str, dict] = {}
+    for p in sorted(tasks_root.rglob("task.json")):
+        try:
+            meta = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue  # 损坏卡：本判据沉默，损坏由 status/load_tasks 面点名
+        if not isinstance(meta, dict):
+            continue
+        req_root = meta.get("requirement_root")
+        if not isinstance(req_root, str) or not req_root.strip():
+            continue
+        entry = per_root.setdefault(
+            req_root.strip(), {"claimed": set(), "cards": [], "any_claim": False})
+        t_dir = p.parent
+        items_path = t_dir / ITEMS_FILE
+        if items_path.is_file():
+            rows = first_table(
+                strip_fences(items_path.read_text(encoding="utf-8", errors="replace")),
+                ("来源",))
+            if rows and any("来源" in c for c in rows[0]):
+                src_idx = next(i for i, c in enumerate(rows[0]) if "来源" in c)
+                for r in rows[1:]:
+                    if not (r and r[0].strip()):
+                        continue
+                    entry["any_claim"] = True
+                    m = SOURCE_REF_RE.match(r[src_idx].strip() if len(r) > src_idx else "")
+                    if m:
+                        entry["claimed"].add(m.group("id"))
+        archived = ARCHIVE_DIR in p.relative_to(tasks_root).parts
+        entry["cards"].append(
+            {"id": meta.get("id", "?"), "archived": archived,
+             "status": meta.get("status", "")})
+
+    findings: list[str] = []
+    for req_root_rel, entry in per_root.items():
+        req_dir = (root / req_root_rel).resolve()
+        if root.resolve() not in req_dir.parents and req_dir != root.resolve():
+            findings.append(
+                f"需求落点 {req_root_rel} 路径越界（项目根外）：领取引用须指向项目根内落点")
+            continue
+        items_file = req_dir / REQUIREMENT_ROOT_ITEMS_FILE
+        if not items_file.is_file():
+            findings.append(
+                f"需求落点 {req_root_rel} 缺 {REQUIREMENT_ROOT_ITEMS_FILE}："
+                "条目正文唯一住址未建（RFC-20261122-03）")
+            continue
+        rows = first_table(
+            strip_fences(items_file.read_text(encoding="utf-8", errors="replace")),
+            ("原文",))
+        root_ids = [r[0].strip() for r in rows[1:] if r and r[0].strip()] if rows else []
+        if not root_ids:
+            findings.append(
+                f"需求落点 {req_root_rel} 的 {REQUIREMENT_ROOT_ITEMS_FILE} 零条目："
+                "先在落点逐条枚举（items.md 是条目正文唯一住址）")
+            continue
+        claimed = entry["claimed"]
+        if not claimed:
+            findings.append(
+                f"需求落点 {req_root_rel} 无任何卡领取条目（共 {len(root_ids)} 条）："
+                "先拆卡并写领取引用行")
+        else:
+            missing = [i for i in root_ids if i not in claimed]
+            if missing:
+                findings.append(
+                    f"需求落点 {req_root_rel} 漏领条目（无任何卡领取）：{'、'.join(missing)}")
+            ghost = sorted(claimed - set(root_ids))
+            if ghost:
+                findings.append(
+                    f"需求落点 {req_root_rel} 幽灵引用（ID 不在 items.md）：{'、'.join(ghost)}")
+        status = read_requirement_status(req_dir)
+        if status not in ("已确认", "已拆", "已收口"):
+            findings.append(
+                f"需求落点 {req_root_rel} 状态 = {status or '缺失'} 但已有卡领取："
+                "先过确认门（候选 → 已确认）")
+        cards = entry["cards"]
+        all_done = bool(cards) and all(
+            c["archived"] or c["status"] == "completed" for c in cards)
+        if all_done and status != "已收口":
+            findings.append(
+                f"需求落点 {req_root_rel} 关联卡已全部收口但状态 = {status or '缺失'}："
+                "推进为「已收口」并按域沉淀回产品事实（RFC-20261122-03 B5）")
+    return findings
+
+
+# ------------------------------------------------- 机制文档机器面（RFC-20261122-04）
+
+MECHANISM_PATHS_KEY = "mechanism-paths"
+MECHANISM_PENDING = "pending"  # 冷启动豁免标记（评审 s1）：新篇首跑不判
+MECHANISM_WARN_CAP = 5  # 单次 verify 点名上限（评审 M3）：超出汇总一行计数
+
+_MECH_FM_RE = re.compile(r"\A\ufeff?---[ \t]*\r?\n(.*?)\r?\n---[ \t]*\r?\n?", re.DOTALL)
+_MECH_KEY_RE = re.compile(r"^mechanism-paths[：:]\s*(.*)$")
+_MECH_ITEM_RE = re.compile(r"^-\s+(.+)$")
+_MECH_SINGLE_STAR_RE = re.compile(r"(?<!\*)\*(?!\*)")
+_MECH_PRUNE_DIRS = {".git", "node_modules", "__pycache__", ".atlas", ".atlas-run",
+                    ".adapter-out", "dist", "build"}
+
+
+def _mech_glob_regex(glob: str) -> re.Pattern[str]:
+    """机制篇 glob → 正则；语义对齐 `_support/workflow_context._glob_regex`
+    （`**` 跨目录、`a/**` 允许零段；单星由词表判据先行拒绝，此处仅为引擎一致性测试保留解析）。"""
+    g = str(glob).strip().replace("\\", "/")
+    while g.startswith("./"):
+        g = g[2:]
+    if g.endswith("/"):
+        g += "**"
+    out: list[str] = []
+    i, n = 0, len(g)
+    while i < n:
+        ch = g[i]
+        if ch == "*":
+            if i + 1 < n and g[i + 1] == "*":
+                if i + 2 < n and g[i + 2] == "/":
+                    out.append("(?:.*/)?")
+                    i += 3
+                elif out and out[-1] == "/":
+                    out.pop()
+                    out.append("(?:/.*)?")
+                    i += 2
+                else:
+                    out.append(".*")
+                    i += 2
+            else:
+                out.append("[^/]*")
+                i += 1
+        else:
+            out.append(re.escape(ch))
+            i += 1
+    return re.compile("".join(out))
+
+
+def _mech_hit(path: str, glob: str) -> bool:
+    """改动文件是否命中机制篇 glob；无通配符的字面目录按前缀命中（同 hit_path 语义）。"""
+    if not path:
+        return False
+    if _mech_glob_regex(glob).fullmatch(path):
+        return True
+    if "*" not in glob and "?" not in glob:
+        g = glob.rstrip("/")
+        return path == g or path.startswith(g + "/")
+    return False
+
+
+def _split_mechanism_frontmatter(text: str) -> tuple[list[str], list[str]]:
+    """解析文件头 frontmatter 的 `mechanism-paths:` 值，返回 (合法 globs, 非法 globs)。
+
+    只认文件首部 `---` 围栏块（块列表 `- item` / 行内标量 / 行内 `[a, b]`）；
+    含单星（`*` 非 `**`）的条目判非法——防宽 glob 误报（评审 M3：
+    机制篇词表只认字面段与 `dir/**`）。"""
+    m = _MECH_FM_RE.match(text)
+    if not m:
+        return [], []
+    raw: list[str] = []
+    in_block = False
+    for line in m.group(1).splitlines():
+        km = _MECH_KEY_RE.match(line.strip())
+        if km:
+            rest = km.group(1).strip()
+            if rest.startswith("["):
+                inner = rest[1:rest.index("]")] if "]" in rest else rest[1:]
+                for item in inner.split(","):
+                    item = item.strip().strip("'\"")
+                    if item:
+                        raw.append(item)
+                in_block = False
+            elif rest:
+                raw.append(rest.strip("'\""))
+                in_block = False
+            else:
+                in_block = True
+            continue
+        if in_block:
+            im = _MECH_ITEM_RE.match(line.strip())
+            if im:
+                raw.append(im.group(1).strip().strip("'\""))
+            elif line.strip():
+                in_block = False
+    good: list[str] = []
+    bad: list[str] = []
+    for g in raw:
+        (bad if _MECH_SINGLE_STAR_RE.search(g) else good).append(g)
+    return good, bad
+
+
+def _iter_repo_files(root: Path):
+    """全仓文件相对路径（剪枝点目录 / node_modules / 构建产物；机制文档永不入 .atlas）。"""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames
+                             if d not in _MECH_PRUNE_DIRS and not d.startswith("."))
+        for fn in sorted(filenames):
+            yield (Path(dirpath) / fn).relative_to(root).as_posix()
+
+
+def _tracked_files(root: Path) -> list[str]:
+    """死 paths 判据的仓内文件全集：`git ls-files`；git 不可用 / 非仓 ⇒ 回落遍历。"""
+    try:
+        pr = subprocess.run(["git", "ls-files"], cwd=str(root),
+                            capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pr = None
+    if pr is not None and pr.returncode == 0:
+        return [ln.strip() for ln in pr.stdout.splitlines() if ln.strip()]
+    return list(_iter_repo_files(root))
+
+
+def discover_mechanism_docs(
+        root: Path) -> list[tuple[str, list[str], list[str], bool]]:
+    """全仓按 frontmatter `mechanism-paths:` key 发现机制文档（RFC-20261122-04）。
+
+    返回 `(相对路径, 合法 globs, 非法 globs, pending)`；`pending` 篇的合法 globs
+    置空（冷启动豁免不判，非法条目仍点名）。"""
+    root = Path(root)
+    docs: list[tuple[str, list[str], list[str], bool]] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames
+                             if d not in _MECH_PRUNE_DIRS and not d.startswith("."))
+        for fn in sorted(filenames):
+            if not fn.endswith(".md"):
+                continue
+            p = Path(dirpath) / fn
+            try:
+                if p.stat().st_size > 1_000_000:
+                    continue
+                text = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            good, bad = _split_mechanism_frontmatter(text)
+            if not good and not bad:
+                continue
+            pending = good == [MECHANISM_PENDING]
+            docs.append((p.relative_to(root).as_posix(),
+                         [] if pending else good, bad, pending))
+    return docs
+
+
+def _globs_alive(universe: list[str], globs: list[str]) -> bool:
+    """任一 glob 对文件全集命中即活（早退；死篇才付全量扫描成本）。"""
+    rxs = [(_mech_glob_regex(g), g) for g in globs]
+    for f in universe:
+        for rx, g in rxs:
+            if rx.fullmatch(f):
+                return True
+            if "*" not in g and "?" not in g:
+                gg = g.rstrip("/")
+                if f == gg or f.startswith(gg + "/"):
+                    return True
+    return False
+
+
+def mechanism_doc_findings(root: Path, changed_files: list[str]) -> list[str]:
+    """机制文档机器面（RFC-20261122-04，WARN 纪律面；调用方以 WARN 呈现）。
+
+    - 触及提示（**提示语措辞**，非缺陷措辞）：改动文件 × 各篇 `mechanism-paths`
+      交集 ⇒ WARN 点名（命中数 + 前 3 预览，3 秒可判误报）；
+    - 死 paths：某篇全部 globs 对仓内文件全集零命中 ⇒ WARN「疑似死 paths」
+      （治 paths 自身裸奔——代码整目录搬空后永不命中的静默死，评审 M2）；
+    - 死测试锚（RFC-20261122-07 §3.2.2 提示族扩展）：判据行 `〔测:…〕` 锚指向的
+      测试文件不存在 ⇒ WARN（可选但存活，只在已写锚的行上出声）；
+    - `pending` 冷启动豁免（paths 不判；测试锚仍判——锚存活与 paths 无关）；
+      单星 glob 逐条点名（词表拒收）；
+    - 点名上限 `MECHANISM_WARN_CAP`，超出汇总一行；仓内无机制文档 ⇒ 沉默。"""
+    root = Path(root)
+    docs = discover_mechanism_docs(root)
+    if not docs:
+        return []
+    universe = _tracked_files(root)
+    norm_changed = [
+        (c[2:] if c.startswith("./") else c).strip().replace("\\", "/")
+        for c in changed_files if str(c).strip()]
+    findings: list[str] = []
+    named = 0
+    overflow = 0
+    for rel, globs, bad, pending in docs:
+        for g in bad:
+            findings.append(
+                f"{rel} 的 {MECHANISM_PATHS_KEY} 含单星 glob {g!r}："
+                "词表只认字面路径与 dir/**（防宽 glob 误报，RFC-20261122-04）")
+        if pending:
+            continue
+        if globs and universe and not _globs_alive(universe, globs):
+            findings.append(
+                f"{rel} 的 {MECHANISM_PATHS_KEY} 指向零个仓内文件（疑似死 paths）："
+                "核对代码是否已搬迁或删除（RFC-20261122-04）")
+        if not globs:
+            continue
+        hits = [c for c in norm_changed if any(_mech_hit(c, g) for g in globs)]
+        if hits:
+            named += 1
+            if named <= MECHANISM_WARN_CAP:
+                preview = "、".join(hits[:3]) + ("…" if len(hits) > 3 else "")
+                findings.append(
+                    f"{rel} 可能被本次改动触及（命中 {len(hits)} 文件：{preview}）"
+                    "——查看该机制篇是否跟改")
+            else:
+                overflow += 1
+    if overflow:
+        findings.append(
+            f"另有 {overflow} 篇机制文档命中本次改动"
+            f"（超出单次点名上限 {MECHANISM_WARN_CAP}，略）")
+    findings.extend(_dead_anchor_findings(root, docs))
+    return findings
+
+
+# ───────────── 判据行测试锚（RFC-20261122-07 §3.2.2，可选但存活）─────────────
+
+_TEST_ANCHOR_RE = re.compile(r"〔测[:：]\s*([^〕]+?)\s*〕")
+
+
+def _dead_anchor_findings(
+        root: Path,
+        docs: list[tuple[str, list[str], list[str], bool]]) -> list[str]:
+    """机制文档判据行测试锚存活检测（WARN 提示族扩展，随装配分发——采纳仓可达）。
+
+    只消费已写锚的行（棘轮起点 = 可选；「新增行必带」的升格条件见 single-source
+    §58 第五条）：锚目标须为 `tests/` 前缀的仓内文件（可带 `::node`）；文件不存在
+    ⇒ 死锚 WARN；形态非法（非 `tests/` 前缀 / 越界）⇒ 形态 WARN。
+    **节点级存在性不机器判**（防 verify 挂 pytest 收集，盲区在
+    `shared/single-source.md` §57 登记行声明）；`pending` 篇同样判。"""
+    findings: list[str] = []
+    for rel, _globs, _bad, _pending in docs:
+        p = root / rel
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        body = _MECH_FM_RE.sub("", text, count=1)  # 只扫正文，不扫 frontmatter
+        for m in _TEST_ANCHOR_RE.finditer(body):
+            target = m.group(1).strip()
+            file_part = target.split("::", 1)[0].strip()
+            if not file_part.startswith("tests/") or ".." in file_part:
+                findings.append(
+                    f"{rel} 判据行测试锚 {target!r} 形态非法（须 tests/ 前缀的仓内文件，"
+                    "可带 ::node；RFC-20261122-07 §3.2.2）")
+                continue
+            if not (root / file_part).is_file():
+                findings.append(
+                    f"{rel} 判据行测试锚指向不存在的测试文件：{file_part}（死锚）"
+                    "——核对测试是否已改名/删除，或修正锚（RFC-20261122-07 §3.2.2）")
     return findings
