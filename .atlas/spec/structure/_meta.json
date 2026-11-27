@@ -1,0 +1,49 @@
+{
+  "atlas_version": "0.1.0",
+  "product": "验收靶场",
+  "generated_at": "2026-11-27",
+  "baseline": {
+    "branch": "main",
+    "commit": "4d90d60"
+  },
+  "apps": [
+    {
+      "name": "site",
+      "path": "site",
+      "kind": "frontend",
+      "role": "landing",
+      "stack": "HTML"
+    }
+  ],
+  "categories": {
+    "A": "covered：product/stack-profile.yaml 与 site/index.html（纯静态 HTML 单页，无构建依赖）",
+    "B": "maintained_by: agent",
+    "C": "maintained_by: agent",
+    "D": "清单（用户确认无描述）：无后端 API，全部交互为 site/index.html 纯前端 DOM 操作",
+    "E": "maintained_by: agent",
+    "H": "added：product/e2e/e2e-index.md 与 node-playwright 套件已就绪，运行态说明见 TASKS.md"
+  },
+  "truth_carriers": {
+    "A (技术栈与快速启动)": "AGENTS.md",
+    "H (测试现状与运行方式)": "TASKS.md"
+  },
+  "adapter_gaps": {
+    "routes": "设计结论：纯静态单页仅 1 个入口 site/index.html，stack-profile.adapters.routes 保持 null，由结构事实表手工维持",
+    "api": "设计结论：无后端接口，stack-profile.adapters.api 保持 null",
+    "models": "设计结论：无持久化数据模型，stack-profile.adapters.models 保持 null",
+    "tests": "设计结论：由 E2E（node-playwright）覆盖，无独立单元测试框架"
+  },
+  "domains": [
+    {
+      "id": "home",
+      "name": "首页",
+      "apps": [
+        "site"
+      ],
+      "status": "已定稿",
+      "globs": [
+        "site/**"
+      ]
+    }
+  ]
+}
