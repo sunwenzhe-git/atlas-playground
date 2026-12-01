@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "unit": "HOME-CONTRAST",
-  "author": "human",
-  "actions": [
-    {"id": "snapshot", "tool": "atlas_workflow_progress", "args": {"unit": "HOME-CONTRAST"}, "guard": {"kind": "always"}},
-    {"id": "ledger", "tool": "atlas_workflow_status", "args": {"unit": "HOME-CONTRAST"}, "guard": {"kind": "all_of", "refs": ["snapshot.exit_code", "snapshot.json_ok"]}}
-  ]
-}
