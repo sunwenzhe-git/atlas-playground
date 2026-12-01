@@ -78,7 +78,7 @@ VALIDATORS = (
 # 对齐测试门的预算（issue #63，2026-11-13 定标）：装配副本全量出厂测试实测 535s
 # （76 文件 / 1750 项，静默机器）、681s（1 个并行会话同机跑同款全量）；发版日 ~3× 负载
 # 推算 ~1600s。900s（静默余量仅 1.68×）即 issue #63 撞顶形态——提值 1800（≈3.4× 静默
-# 余量，覆盖 3 套件并发）。**判据面变更，已随方案上报待追认**；超时依旧 FAIL（判据不变）。
+# 余量，覆盖 3 套件并发）。**判据面变更，已追认（2026-11-27 维护者拍 A，QUEUE 案 11）**；超时依旧 FAIL（判据不变）。
 # RFC-20261114-01 摘 tests/ 后新装配态走 F53 SKIP，本预算只在存量装配生效；分片另案。
 FACTORY_TIMEOUT_S = 1800
 
@@ -752,7 +752,15 @@ def check_version(root: Path, rows: Row) -> None:
         return
     source_dir = Path(source)
     if not source_dir.is_dir():
-        rows.add("装配版本", "SKIP", f"源包路径不可达（{source}）——搬家后未更新 VERSION")
+        # RFC-20261129-01 P2（翻案登记：原裁决 = tests/test_atlas_check.py
+        # test_check_version_skips_legacy_or_lost_source 的「SKIP 不误报」，本分支
+        # 由 SKIP 升 WARN）——源包不可达时对账面整体失效，武装了但瞎不该无声。
+        rows.add("装配版本", "WARN",
+                 f"对账面失效：源包路径不可达（{source}）——成因常见 npx 缓存清理 / nvm 切 prefix / 源仓移动；"
+                 "装配副本照常运行，但本门已无法核对副本新鲜度。修复：跑 atlas update"
+                 "（本地源仓形态重跑 install.sh）重落 VERSION 锚；"
+                 "npx 缓存形态此提示会随缓存清理复发，建议改用 npm 全局或本地源仓安装形态",
+                 )
         return
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -771,7 +779,11 @@ def check_version(root: Path, rows: Row) -> None:
                  duration_ms=_elapsed_ms(started))
         return
     except (OSError, ValueError) as e:
-        rows.add("装配版本", "SKIP", f"源包摘要计算失败（{e}）",
+        # RFC-20261129-01 P2：同 :756 翻案——摘要算不出来 = 对账面失效，出声而非静默 SKIP。
+        rows.add("装配版本", "WARN",
+                 f"对账面失效：源包摘要计算失败（{e}）——修复：跑 atlas update"
+                 "（本地源仓形态重跑 install.sh）；npx 缓存形态此提示会随缓存清理复发，"
+                 "建议改用 npm 全局或本地源仓安装形态",
                  duration_ms=_elapsed_ms(started))
         return
     duration_ms = _elapsed_ms(started)
@@ -1170,9 +1182,19 @@ def _write_check_event(root: Path, rows: Row, *, fast: bool, page: str | None) -
     """每轮追加一行运行事件（**观测面，不参与判定**；P2，2026-10-23）。
 
     字段只有门名 / 状态 / 耗时 / 仓库态，不含业务内容（零业务上下文）。
+    RFC-20261127-03 E2：可选关联字段 run_id/unit/case_id/prediction_digest/rc +
+    行级 skip_reason 由环境带入；旧行仍可读，缺字段不红。
     写失败不影响门禁结论——观测面坏了不能反过来把检查判红。
     """
     head, dirty = _git_state(root)
+
+    def _event_row(r: dict) -> dict:
+        out = {"name": r["name"], "status": r["status"], "duration_ms": r.get("duration_ms")}
+        # 行级 rc 是 E2E 原始退出码，与顶层 rc（本轮检查结论）同名异义——事件行只留 skip_reason
+        if r.get("skip_reason") is not None:
+            out["skip_reason"] = r["skip_reason"]
+        return out
+
     payload = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "git_head": head,
@@ -1181,11 +1203,12 @@ def _write_check_event(root: Path, rows: Row, *, fast: bool, page: str | None) -
         "fast": fast,
         "page": page,
         "ablation_id": os.environ.get("ATLAS_ABLATION_ID") or None,
-        "rows": [
-            {"name": r["name"], "status": r["status"],
-             "duration_ms": r.get("duration_ms")}
-            for r in rows.rows
-        ],
+        "run_id": os.environ.get("ATLAS_EVAL_RUN_ID") or None,
+        "unit": os.environ.get("ATLAS_UNIT") or None,
+        "case_id": os.environ.get("ATLAS_EVAL_CASE_ID") or None,
+        "prediction_digest": os.environ.get("ATLAS_PREDICTION_DIGEST") or None,
+        "rc": 1 if rows.failed else 0,
+        "rows": [_event_row(r) for r in rows.rows],
     }
     path = root / ".atlas" / "runs" / "check-events.jsonl"
     try:

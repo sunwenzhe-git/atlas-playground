@@ -48,7 +48,9 @@ from _support.workflow_plan import (  # noqa: E402
     decompose_requirement, write_task_card, load_tasks, PlanError,
     ARCHIVE_DIR, REQUIREMENT_ITEMS_FILE, REQUIREMENT_DOC_FILE, detect_requirement_root,
     requirement_pointer_text, requirement_relation_findings,
-    logical_requirement_root_ref, resolve_requirement_root
+    logical_requirement_root_ref, resolve_requirement_root,
+    requirement_change_package_findings, requirement_change_package_summary,
+    format_requirement_change_package_summary, write_requirements_index
 )
 from _support.workflow_verify import (  # noqa: E402
     coverage_matrix_findings, requirement_root_findings, read_requirement_status,
@@ -69,6 +71,7 @@ from _support.workflow_causes import (  # noqa: E402
 )
 from _support.workflow_context import select_specs, render_specs  # noqa: E402
 from _support.workflow_progress import progress_snapshot, render_progress  # noqa: E402
+from _support.guarded_continuation import WriteLock, WriteLockError  # noqa: E402
 
 
 def die(msg: str, code: int = 2) -> int:
@@ -138,6 +141,10 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
                       file=sys.stderr)
             for finding in relation_findings:
                 print(f"WARN（需求落点）: {finding}", file=sys.stderr)
+            # 变更包字段完整性 + 值面一致性 WARN（RFC-20261128-01-B2，状态门控；
+            # 缺陷豁免仅键缺两条，值面照常；WARN 不入记账、不改退出码）
+            for finding in requirement_change_package_findings(root, req_root, "plan"):
+                print(f"WARN（需求落点）: {finding}", file=sys.stderr)
         elif p.is_file():
             req_text = p.read_text(encoding="utf-8")
         else:
@@ -204,10 +211,18 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
 
     if not args.dry_run:
         _prune_orphan_cards(tasks_dir, args.unit, {t["id"] for t in created})
+        if req_root is not None:
+            # 按域派生索引刷新（RFC-20261128-01-B2；失败 ⇒ WARN 不阻断；dry-run 不写）
+            index_warn = write_requirements_index(root)
+            if index_warn:
+                print(f"WARN（需求落点）: {index_warn}", file=sys.stderr)
 
     if args.json:
-        print(json.dumps({"status": "ok", "unit": args.unit, "tasks": created},
-                         ensure_ascii=False, indent=2))
+        payload: dict = {"status": "ok", "unit": args.unit, "tasks": created}
+        if req_root is not None:
+            # 直填模式该键恒缺（不是 null 值）——落点模式才透传变更包摘要
+            payload["requirement"] = requirement_change_package_summary(root, req_root)
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(f"atlas workflow plan @ {args.unit}   生成 {len(created)} 个工作单元：")
         for item in created:
@@ -215,6 +230,7 @@ def cmd_plan(args: argparse.Namespace, root: Path) -> int:
         if req_root is not None:
             print(f"  落点模式：条目正文唯一住址 = {req_rel}/items.md；"
                   "开工前在卡 requirement-items.md 写领取引用行（RFC-20261122-03）")
+            print(f"  {format_requirement_change_package_summary(requirement_change_package_summary(root, req_root))}")
     return 0
 
 
@@ -267,12 +283,29 @@ def cmd_dispatch(args: argparse.Namespace, root: Path) -> int:
     except DispatchError as exc:
         return die(str(exc))
 
+    snapshot: dict = {}
+    snap_path = Path(disp_file).parent / "prediction-snapshot.json"
+    if snap_path.is_file():
+        try:
+            snapshot = json.loads(snap_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            snapshot = {}
     if args.json:
-        print(json.dumps({"status": "ok", "unit": target_task["id"], "dispatch": str(disp_file)},
-                         ensure_ascii=False, indent=2))
+        payload = {"status": "ok", "unit": target_task["id"], "dispatch": str(disp_file)}
+        if snapshot:
+            payload["prediction_status"] = snapshot.get("status")
+            payload["prediction_id"] = snapshot.get("prediction_id")
+            payload["prediction_reason"] = snapshot.get("reason")
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(f"atlas workflow dispatch @ {target_task['id']} [in_progress]")
         print(f"  派工单就绪：{disp_file.relative_to(root)}")
+        if snapshot.get("status") == "ready":
+            print(f"  预测快照：ready（prediction {snapshot.get('prediction_id')}"
+                  f" @ {str(snapshot.get('base_commit'))[:12]}）")
+        elif snapshot:
+            print(f"  预测快照：{snapshot.get('status')}（{snapshot.get('reason', '')}）"
+                  "——本次不冻结预测，finish 将记 SKIP")
         print(f"  请依据派工单实现代码，完成后暂存并运行 `atlas workflow verify --unit {target_task['id']}`")
         if (Path(disp_file).parent / REQUIREMENT_ITEMS_FILE).is_file():
             if target_task.get("requirement_root"):
@@ -382,6 +415,14 @@ def _change_task(root: Path, unit: str) -> dict | None:
     except PlanError:
         return None
     return next((item for item in tasks if item.get("id") == unit), None)
+
+
+def _verify_target_requirement_root(root: Path, unit: str) -> Path | None:
+    """verify 本卡落点解析：无落点/直填卡 ⇒ None（requirement 键恒缺，与 plan 直填同律）。"""
+    task = _change_task(root, unit)
+    if not task or not task.get("requirement_root"):
+        return None
+    return resolve_defect_root(root, Path(str(task["requirement_root"])).name)
 
 
 def _change_kind(root: Path, task: dict | None) -> str | None:
@@ -600,6 +641,13 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
             print(f"WARN（需求条目覆盖）: {finding}", file=sys.stderr)
         for finding in requirement_root_findings(root):
             print(f"WARN（需求落点）: {finding}", file=sys.stderr)
+        # 变更包字段 WARN 作用域 = 本卡落点（RFC-20261128-01-B2 门控：verify 对
+        # 已拆；非全仓扫描——全仓面留给上方覆盖性对账）。归档回落 ⇒ 零 WARN。
+        verify_req_root = _verify_target_requirement_root(root, args.unit)
+        if verify_req_root is not None:
+            for finding in requirement_change_package_findings(root, verify_req_root,
+                                                               "verify"):
+                print(f"WARN（需求落点）: {finding}", file=sys.stderr)
         # 机制文档提示族残部（RFC-20261122-04 + RFC-20261123-01）：触及已升格
         # 申报判决门（前置判定带）；此处只剩死 paths / 词表点名 / 死测试锚 /
         # 申报死行 WARN，不改退出码。
@@ -619,7 +667,17 @@ def cmd_verify(args: argparse.Namespace, root: Path) -> int:
                               "paused_reason": cause}, ensure_ascii=False, indent=2))
         return rc
     # 本命令的退出码契约 = 0/1/2/3；子步的原生码（如 7）归一到 1。
-    return pr.returncode if pr.returncode in (0, 1, 2, 3) else 1
+    rc = pr.returncode if pr.returncode in (0, 1, 2, 3) else 1
+    if args.json and pr.returncode == 0:
+        # 成功路径 JSON 行（RFC-20261128-01-B2 新增面）：--json 显式启用才输出，
+        # paused/gate_fail 既有 payload 不变。无落点/直填卡 ⇒ requirement 键恒缺。
+        payload: dict = {"unit": args.unit, "status": "ok"}
+        json_req_root = _verify_target_requirement_root(root, args.unit)
+        if json_req_root is not None:
+            payload["requirement"] = requirement_change_package_summary(
+                root, json_req_root)
+        print(json.dumps(payload, ensure_ascii=False))
+    return rc
 
 
 def _verify_paused(args: argparse.Namespace, unit: str, cause: str, msg: str) -> int:
@@ -679,8 +737,9 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
     if change_rc is not None:
         return change_rc
 
+    lock_held = getattr(args, "_lock_held", False)
     try:
-        res = finish_task(root, target_task, force=args.force)
+        res = finish_task(root, target_task, force=args.force, _lock_held=lock_held)
     except FinishError as exc:
         # 失败按 cause 双轨记账 + 分流退出码（RFC-20261122-07 §3.1.2：同一位点
         # 不同 cause 不同码——门红/扣预算 ⇒ 1；前置/顺序/环境 ⇒ 2）。
@@ -704,12 +763,35 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
         acceptance = e2e.get("acceptance") or {}
         if acceptance:
             print(f"  验收走查：{acceptance.get('status', '?')} —— {acceptance.get('reason', '')}")
+        rec = res.get("impact_reconcile") or {}
+        if rec.get("status") == "skip":
+            print(f"  影响面对账：SKIP —— {'、'.join(rec.get('skip_reason') or [])}")
+        elif rec.get("status") == "error":
+            print(f"  影响面对账：ERROR —— {rec.get('reason')}")
+        elif rec:
+            pred_id = rec.get("prediction_id") or "legacy"
+            print(f"  影响面对账：{rec.get('status')}（prediction {pred_id}"
+                  f" · predicted {rec.get('predicted_count')} / actual {rec.get('actual_count')}"
+                  f" · 漏报 {len(rec.get('miss') or [])} · 多报 {len(rec.get('over') or [])}）")
         arch = res.get("archived") or {}
         if arch:
             print(f"  归档：{arch.get('status')} -> {arch.get('path')}")
         change = res.get("change_backflow") or {}
         if change.get("applicable"):
             print(f"  变更/缺陷回推：{len(change.get('artifacts') or [])} 个封印产物；审查锚 {change.get('review')}")
+        # B3 收口门（RFC-20261128-01-B3 D6 宽车道）：finish_task 成功返回后过门——
+        # 主路径与 already 重跑路径都到这里（幂等补域；NB1：attempt written_files
+        # 已在 finish_task 侧并入新鲜度门 allowed_extra，重跑过得了 scope 门）。
+        gate_req_root = target_task.get("requirement_root")
+        gate_closeout = res.get("requirement_closeout")
+        if gate_req_root and gate_closeout and \
+                gate_closeout.get("product_fact_writeback") == "required":
+            try:
+                from _support.fact_writeback import run_closeout_gate
+                gate_result = run_closeout_gate(root, str(gate_req_root))
+            except Exception as exc:  # noqa: BLE001 —— 门本体异常不吞 finish 成果
+                gate_result = {"status": "error", "findings": [f"收口门异常：{exc}"]}
+            res["writeback_gate"] = gate_result
         req_root = target_task.get("requirement_root")
         closeout = res.get("requirement_closeout")
         if req_root and closeout:
@@ -725,9 +807,96 @@ def cmd_finish(args: argparse.Namespace, root: Path) -> int:
                 if not closeout.get("findings"):
                     print(f"  回写提醒：需求落点 {req_root} 仍有未归档或未 completed 关联卡，"
                           "暂不推进落点状态。")
+            writeback_plan = closeout.get("writeback_plan") or {}
+            if writeback_plan.get("domains"):
+                print("  待写回计划（RFC-20261128-01-B2，仅输出不执行；"
+                      "按域应用与幂等写回归第三批）：")
+                for row in writeback_plan["domains"]:
+                    print(f"    - 域 {row['domain']} / 全局={row['affects_global_fact']}"
+                          f" / 切片={row['slice_disposition']}")
+                print(f"    fact_snapshot：{writeback_plan.get('fact_snapshot', '未声明')}")
+        if gate_req_root and gate_closeout and \
+                gate_closeout.get("product_fact_writeback") == "required":
+            gate = res.get("writeback_gate") or {}
+            reason = gate.get("skipped_reason")
+            if reason:
+                print(f"  收口门（B3 宽车道）：跳过——{reason}")
+                for finding in gate.get("findings") or []:
+                    print(f"    - {finding}")
+            else:
+                print(f"  收口门（RFC-20261128-01-B3）：attempt {gate.get('attempt_id', '-')}")
+                for slug, r in (gate.get("domains") or {}).items():
+                    line = f"    - 域 {slug}：{r['status']}"
+                    if r.get("skipped_reason") or r.get("reason"):
+                        line += f"（{r.get('skipped_reason') or r.get('reason')}）"
+                    if r.get("conflicts"):
+                        line += "；冲突：" + "；".join(r["conflicts"][:2])
+                    print(line)
+                if gate.get("status_advanced"):
+                    print("  ★ 全部域应用成功，落点状态行已推进为「已收口」")
+                elif any(r.get("status") == "applied"
+                         for r in (gate.get("domains") or {}).values()):
+                    print("  部分域未成功：保持已拆，重跑 finish 只补未完成域（attempt 复用）")
+                for finding in gate.get("findings") or []:
+                    print(f"    - {finding}")
         print(f"  进度：{res['completed_tasks']}/{res['total_tasks']} 已完成")
         if res.get("all_done"):
             print("  ★ 全部工作单元已顺利完成收口！")
+    return 0
+
+
+def cmd_fact_snapshot(args: argparse.Namespace, root: Path) -> int:
+    """B3 D1：登记/刷新 fact_snapshot（状态门 + 脏树前置校验 + 块替换幂等）。"""
+    from _support.fact_writeback import register_fact_snapshot
+    from _support.workflow_plan import (
+        detect_requirement_root, resolve_requirement_root, logical_requirement_root_ref)
+    p = Path(args.requirement)
+    if not p.is_absolute():
+        p = root / p
+    req_root = detect_requirement_root(p, root)
+    if req_root is None or resolve_requirement_root(root, req_root) is None:
+        return die(f"需求落点引用无法解析：{args.requirement}")
+    result = register_fact_snapshot(root, req_root, force=bool(args.force),
+                                    check_only=bool(args.check))
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get("status") in ("registered", "check") else 1
+    for finding in result.get("findings") or []:
+        print(f"WARN（需求落点）: {finding}", file=sys.stderr)
+    status = result.get("status")
+    if status == "registered":
+        print(f"fact_snapshot 已登记（{result.get('diff') or '原地刷新'}）")
+        return 0
+    if status == "check":
+        print(f"fact_snapshot 预演（{result.get('diff')}）")
+        return 0
+    return die(f"fact_snapshot 未登记（{status}）", code=1)
+
+
+def cmd_preview(args: argparse.Namespace, root: Path) -> int:
+    """B3 D7：目标态预览（只读；先对账漂移警示；--out 落落点来源材料区）。"""
+    from _support.fact_writeback import render_preview
+    from _support.workflow_plan import (
+        detect_requirement_root, resolve_requirement_root, REQUIREMENT_DOC_FILE)
+    p = Path(args.requirement)
+    if not p.is_absolute():
+        p = root / p
+    req_root = detect_requirement_root(p, root)
+    if req_root is None or resolve_requirement_root(root, req_root) is None:
+        return die(f"需求落点引用无法解析：{args.requirement}")
+    text, findings = render_preview(root, req_root)
+    for finding in findings:
+        print(f"WARN（需求落点）: {finding}", file=sys.stderr)
+    if not text:
+        return die("预览不可用（见上方 WARN）", code=1)
+    if args.out:
+        out_path = req_root / args.out
+        if out_path.resolve().parent != req_root.resolve():
+            return die(f"--out 必须落在落点内（来源材料区）：{args.out}")
+        out_path.write_text(text + "\n", encoding="utf-8")
+        print(f"预览已落盘：{out_path.relative_to(root).as_posix()}")
+        return 0
+    print(text)
     return 0
 
 
@@ -763,7 +932,8 @@ def cmd_archive(args: argparse.Namespace, root: Path) -> int:
             print(f"跳过 {t['id']}：status={t.get('status')}（只归档 completed）")
             continue
         try:
-            info = archive_task(root, tasks_dir, Path(t["_dir"]), t["id"])
+            info = archive_task(root, tasks_dir, Path(t["_dir"]), t["id"],
+                                _lock_held=getattr(args, "_lock_held", False))
         except FinishError as exc:
             # 归档类异常全为不扣预算类（state_transition/environment/no_task_card）⇒ 2
             return die(str(exc),
@@ -862,9 +1032,11 @@ def _staged_files(root: Path) -> list[str]:
     return [item for item in pr.stdout.split("\0") if item]
 
 
-def _with_unit(args: argparse.Namespace, unit: str) -> argparse.Namespace:
+def _with_unit(args: argparse.Namespace, unit: str, *, lock_held: bool | None = None) -> argparse.Namespace:
     ns = argparse.Namespace(**vars(args))
     ns.unit = unit
+    if lock_held is not None:
+        ns._lock_held = lock_held
     return ns
 
 
@@ -877,13 +1049,14 @@ def cmd_run(args: argparse.Namespace, root: Path) -> int:
     if args.dry_run:
         print("$ # run dry-run：plan → dispatch → verify → finish（不写盘、不改状态）")
         return 0
+    sub_args = _with_unit(args, args.unit, lock_held=True)
     print(f"=== [1/4] 执行 Plan 规划阶段 ===")
-    rc = cmd_plan(args, root)
+    rc = cmd_plan(sub_args, root)
     if rc != 0:
         return rc
 
     print(f"\n=== [2/4] 执行 Dispatch 分发派单 ===")
-    rc = cmd_dispatch(args, root)
+    rc = cmd_dispatch(sub_args, root)
     if rc != 0:
         return rc
 
@@ -902,13 +1075,13 @@ def cmd_run(args: argparse.Namespace, root: Path) -> int:
         return 2
 
     print(f"\n=== [3/4] 执行 Verify 独立审查验收 ===")
-    rc = cmd_verify(_with_unit(args, run_unit), root)
+    rc = cmd_verify(_with_unit(sub_args, run_unit, lock_held=True), root)
     if rc != 0:
         print(f"Verify 未通过，工作流终止在当前单元。修复后可重试 verify。")
         return rc
 
     print(f"\n=== [4/4] 执行 Finish 确认收口 ===")
-    return cmd_finish(_with_unit(args, run_unit), root)
+    return cmd_finish(_with_unit(sub_args, run_unit, lock_held=True), root)
 
 
 def main() -> int:
@@ -984,6 +1157,17 @@ def main() -> int:
     p_run.add_argument("--resolves", help="跨轮关闭声明文件")
     p_run.add_argument("--force", action="store_true", help="允许无报告强制收口（测试用）")
 
+    # fact-snapshot（RFC-20261128-01-B3 D1：变更包事实快照登记，mutating 写落点元数据块）
+    p_snap = sub.add_parser("fact-snapshot", help="登记/刷新需求变更包 fact_snapshot（要求工作树已提交）", parents=[common])
+    p_snap.add_argument("--requirement", required=True, help="需求落点路径或逻辑 slug")
+    p_snap.add_argument("--force", action="store_true", help="已拆态刷新须显式（防静默再基线化漂移内容）")
+    p_snap.add_argument("--check", action="store_true", help="预演：只重算报告差异，不写")
+
+    # preview（B3 D7：目标态预览，只读）
+    p_prev = sub.add_parser("preview", help="目标态预览：快照基线 + delta 投影（只读，先对账）", parents=[common])
+    p_prev.add_argument("--requirement", required=True, help="需求落点路径或逻辑 slug")
+    p_prev.add_argument("--out", help="落盘到落点来源材料区（缺省 stdout）")
+
     args = ap.parse_args()
     root = Path(args.root).resolve()
 
@@ -997,12 +1181,22 @@ def main() -> int:
         "progress": cmd_progress,
         "archive": cmd_archive,
         "run": cmd_run,
+        "fact-snapshot": cmd_fact_snapshot,
+        "preview": cmd_preview,
     }
     handler = dispatch_map.get(args.subcommand)
     if not handler:
         return die(f"未知子命令：{args.subcommand}")
     try:
+        mutating = args.subcommand in ("plan", "dispatch", "verify", "finish", "archive", "run",
+                                       "fact-snapshot")
+        if mutating and not getattr(args, "dry_run", False):
+            with WriteLock(root, holder=f"workflow-{args.subcommand}", unit=getattr(args, "unit", None) or ""):
+                args._lock_held = True
+                return handler(args, root)
         return handler(args, root)
+    except WriteLockError as exc:
+        return die(f"写链互斥锁冲突：{exc}", code=2)
     except PlanError as exc:
         return die(str(exc))
 
