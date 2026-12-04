@@ -1,0 +1,21 @@
+{
+ "schema_version": 1,
+ "unit": "HOME-CLEAR",
+ "latest_round": 2,
+ "rounds": [
+  1,
+  2
+ ],
+ "prior_relevant": 0,
+ "carried": [],
+ "resolved": [],
+ "unaccounted": [],
+ "premise_required": [],
+ "level_downgraded": [],
+ "unknown_resolves": [],
+ "invalid_resolves": [],
+ "scope_drift": [],
+ "scope_drift_accepted": [],
+ "warnings": [],
+ "status": "PASS"
+}

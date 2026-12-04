@@ -4,7 +4,7 @@ paths:
 ---
 
 <!-- atlas:facts:begin -->
-# home 域 · 逆向导航
+# home 域 · 结构导航
 
 > 首页（已定稿）
 - 涉及应用：site

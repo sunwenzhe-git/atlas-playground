@@ -1,0 +1,10 @@
+{
+  "category": "impact-reconcile",
+  "closed_at": "2026-12-04T16:12:27+08:00",
+  "reason_detail": "impact.json 不存在: /Users/sunwenzhe/Desktop/atlas-playground/.atlas/tasks/HOME-CLEAR/impact.json（影响面报告未跑——SKIP 不是通过）",
+  "skip_reason": [
+    "impact_missing"
+  ],
+  "status": "skip",
+  "task_id": "HOME-CLEAR"
+}

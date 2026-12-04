@@ -21,19 +21,7 @@
       <button type="button" data-testid="home-feedback-submit">提交</button>
       <p data-testid="home-feedback-confirm" hidden>收到你的留言，谢谢反馈！</p>
     </form>
-    <script>
-      document.querySelector('[data-testid=home-feedback-submit]').addEventListener('click', function () {
-        document.querySelector('[data-testid=home-feedback-confirm]').hidden = false;
-      });
-    </script>
   </section>
   <footer data-testid="home-footer">版本 0.1.4 · 构建 2026-10-25</footer>
-  <script>
-    document.querySelector('[data-testid=home-theme-btn]').addEventListener('click', function () {
-      var root = document.documentElement;
-      root.classList.toggle('dark');
-      var theme = root.classList.contains('dark') ? 'dark' : 'light';
-      document.querySelector('[data-testid=home-footer]').setAttribute('data-theme', theme);
-    });
-  </script>
+  <script src="app.js"></script>
 </body></html>

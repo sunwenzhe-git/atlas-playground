@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "task_id": "HOME-CLEAR",
+  "prediction_id": null,
+  "scope_paths": [
+    "product/e2e/cases/home.md",
+    "product/e2e/e2e-index.md",
+    "product/prd/home-prd.md",
+    "product/prd/prd.md",
+    "site/index.html"
+  ],
+  "domains": {
+    "declared": [],
+    "ac": [],
+    "path": [
+      "home"
+    ],
+    "fras": [],
+    "union": [
+      "home"
+    ],
+    "unknown": []
+  },
+  "cold_files": [
+    "product/e2e/cases/home.md",
+    "product/e2e/e2e-index.md",
+    "product/prd/home-prd.md",
+    "product/prd/prd.md",
+    "site/index.html"
+  ],
+  "aoci_candidates_2hop": [],
+  "aoci_2hop_via": {},
+  "advisory_limit_hit": false,
+  "unresolved_scopes": [],
+  "drift": [],
+  "invalid_fras_rows": 0,
+  "injected": {
+    "spec_chars": 2277,
+    "advisory_chars": 0
+  },
+  "warnings": [
+    "prediction_blocked_dirty"
+  ]
+}

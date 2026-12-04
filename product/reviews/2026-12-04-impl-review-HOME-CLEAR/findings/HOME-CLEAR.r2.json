@@ -1,0 +1,86 @@
+{
+ "schema_version": 4,
+ "ok": true,
+ "status": "PASS",
+ "root": "/Users/sunwenzhe/Desktop/atlas-playground",
+ "scope": "impl-review HOME-CLEAR",
+ "unit": "HOME-CLEAR",
+ "round": 2,
+ "expected": 6,
+ "reviewed": 6,
+ "budget_exceeded": false,
+ "cli_status": "completed",
+ "cli_warnings": [
+  "<coverage> [coverage] summary.files_reviewed=8 != coverage.completed=6；以 coverage 为准"
+ ],
+ "checks": [],
+ "other": [],
+ "review_scope": {
+  "manifest": "scope-manifest.json",
+  "sha256": "ccdb5bb9dd14bea3d0aeb77d582f0d1dd588dece48e26d25df79b6602bebb523",
+  "hash_source": "index",
+  "files": [
+   {
+    "path": ".atlas/tasks/HOME-CLEAR/dispatch.md",
+    "status": "A",
+    "sha256": "6e7df4f500464a42fd0db2fccabb53a7091c31f678a9e9e88dbf78b56cf483f7",
+    "size": 3900,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": ".atlas/tasks/HOME-CLEAR/mech-declares.md",
+    "status": "A",
+    "sha256": "85fbd988d9977910534514cdfa446db597acb34f737283125829916ed05c5355",
+    "size": 180,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": ".atlas/tasks/HOME-CLEAR/prd.md",
+    "status": "A",
+    "sha256": "c2efbd244f6078bae74fc2616b454c5b33517341b7b7aa4a9ae8f316db3aa311",
+    "size": 1288,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": ".atlas/tasks/HOME-CLEAR/solution.md",
+    "status": "A",
+    "sha256": "c49d950b386bddef4292e2384300370dba6a77dedc6c3274a274f584356c7030",
+    "size": 583,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/app.js",
+    "status": "A",
+    "sha256": "b06ccb3be2c06f813c63f7ad02f545760ada206adcf8bf9aae1170dac2adbb41",
+    "size": 512,
+    "hash_mode": "sha256"
+   },
+   {
+    "path": "site/index.html",
+    "status": "M",
+    "sha256": "e56116f8c523e166d80f6176ec5ef729ba796e77590b830cd830b35f83cdeb99",
+    "size": 1547,
+    "hash_mode": "sha256"
+   }
+  ]
+ },
+ "completed_files": [
+  ".atlas/tasks/HOME-CLEAR/dispatch.md",
+  ".atlas/tasks/HOME-CLEAR/mech-declares.md",
+  ".atlas/tasks/HOME-CLEAR/prd.md",
+  ".atlas/tasks/HOME-CLEAR/solution.md",
+  "site/app.js",
+  "site/index.html"
+ ],
+ "selected_files": [
+  ".atlas/tasks/HOME-CLEAR/dispatch.md",
+  ".atlas/tasks/HOME-CLEAR/mech-declares.md",
+  ".atlas/tasks/HOME-CLEAR/prd.md",
+  ".atlas/tasks/HOME-CLEAR/solution.md",
+  "site/app.js",
+  "site/index.html"
+ ],
+ "failed_files": [],
+ "waived_files": [],
+ "reused_files": []
+}

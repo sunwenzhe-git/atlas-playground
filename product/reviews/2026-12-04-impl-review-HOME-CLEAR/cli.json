@@ -1,0 +1,60 @@
+{
+ "status": "completed",
+ "executor": "session-subagent",
+ "summary": {
+  "files_reviewed": 8,
+  "comments": 0
+ },
+ "comments": [],
+ "warnings": [
+  "工作区存在非暂存改动（M .atlas/runs/check-events.jsonl，以及未跟踪的 .atlas/tasks/archive/* 与 .pi/）；本次审查按派工单只取 HEAD..INDEX 的 site 两文件与 HOME-CLEAR 任务卡，未扩面。",
+  ".atlas/tasks/HOME-CLEAR/dispatch.md 内嵌 PRD 写「影响业务域：通用、功能实现 pending、无直接关联业务 AC」，与 prd.md 的「影响业务域：home、行为等价重构、E2E-HOME-001..006 为证据」口径不一致；属流程产物记录不一致，未计入 findings。"
+ ],
+ "manifest": {
+  "coverage": {
+   "selected": [
+    {
+     "path": "site/index.html"
+    },
+    {
+     "path": "site/app.js"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/prd.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/solution.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/mech-declares.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/dispatch.md"
+    }
+   ],
+   "completed": [
+    {
+     "path": "site/index.html"
+    },
+    {
+     "path": "site/app.js"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/prd.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/solution.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/mech-declares.md"
+    },
+    {
+     "path": ".atlas/tasks/HOME-CLEAR/dispatch.md"
+    }
+   ],
+   "failed": [],
+   "waived": [],
+   "reused": []
+  }
+ }
+}

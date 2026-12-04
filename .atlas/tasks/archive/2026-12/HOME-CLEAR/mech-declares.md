@@ -1,0 +1,1 @@
+- docs/architecture/footer-sync.md: not-involved: 本次为内联脚本外置的行为等价重构，页脚版本字面量与构建日期未变，footer-sync 同步机制不涉。

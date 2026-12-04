@@ -137,3 +137,65 @@ W1（审查分级+预算约束，方差实证 0.01%）/ W2（机制提示面 ×2
 
 **观察名单至此全部有主**：W1 = 预算约束已落（源仓 af2ed24）+ 分级缓议；
 W2-② 已修、W2-① 不开例外；W3-① 小门已落、W3-② 不做（sync-footer 替身在岗）。
+
+## R6 · T6 文本面打开率实测（2026-12-04，HOME-CLEAR，S，行为等价重构）
+
+**目的**：为 `RFC-20261204-01`（智能体文本面审计）采第一批「真实任务里装配面文本
+被打开」的读数。工具：`atlas/scripts/text_surface_usage.py --inventory`（只读）。
+
+**基线（任务前）**：`atlas_check --fast` 0 FAIL；WARN 均为预期态：
+`validate_structure`（适配器缺口）/ `validate_e2e_index`（E2E-HOME-005 持久化写提示）/
+`生成物最新` 1 产物 / `装配版本`（源包领先装配：改 26 / 增 3 / 删 0）。
+
+**任务**：把 `site/index.html` 两段内联脚本抽到 `site/app.js`（反馈提交确认、主题切换），
+行为与 `data-testid` 契约不变；不新增 AC，任务卡写 `atlas-acceptance: none`。
+
+**过程**：`workflow plan` → `dispatch` → 实现 → fast 绿 → `verify`（机制篇 not-involved
+申报 + fresh-context 子代理审查 → review PASS）→ `refresh_structure --advance-baseline`
+→ `finish` 归档 `.atlas/tasks/archive/2026-12/HOME-CLEAR`。收口后 fast 复绿。
+
+**装配面盘点**：42 份 / 798,260 B（`.atlas/` 31 份 + skills 10 份 + `AGENTS.md`）。任务期间实际被 **Read** 的只有 2 份：
+
+| 文件 | 字节 | 打开方式 |
+|---|---|---|
+| `AGENTS.md` | 2,059 | 主代理全文读（开工前） |
+| `.atlas/shared/independent-review.md` | 44,571 | 审查子代理按派工单只读 §10.3–§10.5 片段 |
+
+**零打开的重点文本**（任务全程 0 次 Read）：
+
+| 文件 | 字节 |
+|---|---|
+| `.atlas/rings/e2e/reference.md` | 184,086 |
+| `.atlas/shared/gates.md` | 167,898 |
+| `.atlas/rings/prd/reference.md` | 68,148 |
+| `.atlas/apply/reference.md` | 39,553 |
+| `.atlas/shared/stack-profile.md` | 33,957 |
+| `.atlas/shared/single-source.md` | 25,783 |
+| `.atlas/shared/closeout.md` | 22,251 |
+| `.atlas/shared/global-rules.md` | 17,337 |
+| 9 份 `atlas-*` skill 全文（另 frontend-design 36,540 亦零打开） | 43,753 合计 |
+
+**被注入而非打开**：`dispatch.md` 自动内联 `.atlas/spec/structure/domains/home.md` 与
+`.atlas/spec/conventions/testid.md`（项目生成面，不计入包装配面 42 份）。
+
+**读数解释（重要）**：
+
+1. **门禁错误信息面自足**：本轮四次拦停（task_card 4 条 FAIL、机制篇未申报、
+   structure baseline 落后、暂存面≠实审面）全部按错误信息直接改正，未读
+   `gates.md` / `closeout.md`。门自己携带了修复所需的最小契约。
+2. **independent-review 的读取是强制的**，不是有机需求——派工单第 12 行直接点名
+   §10.4，换任何执行器都会读。
+3. **E2E 面被任务设计规避**：新增用例会触发 §12 设计审查（历史上 2.2M tokens），
+   本轮选重构即无需读 184KB 的 e2e reference。该文本的消费者是「改 E2E」这一动作，
+   不是「做任务」这一动作。
+4. **样本边界**：n=1、同一操作者、无新增 AC、无 E2E 变更。零打开 ≠ 无用
+   （保险型文本按四护栏豁免）；也不能据此断言 42 份里其余 40 份该删。
+
+**对 P2 的决策输入**：证伪条件（`gates.md` 与 `independent-review.md` 读取率均 ≥80%
+则不立项）未触发，但 n=1 不足以立案。**P2 暂不立项**，先攒 n≥3 同类真实任务；
+P3（值级对账器）继续默认不立项——本轮 `enforceable` 面仍只有 1 份
+（`templates/e2e/case-shard.md`）。
+
+**维护记账（下次 campaign 前）**：装配 fd09c37 落后源包 cbb9f3d（改 26 / 增 3），
+本轮为保持读数一致未跑 `install.sh --update`；下代开始前先对齐再采集。
+

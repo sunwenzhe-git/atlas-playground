@@ -14,6 +14,7 @@
 | T3 | 反馈表单 | 姓名+留言+提交按钮，前端确认文案（不落库） | AC：提交后确认文案可见 | M |
 | T4 | 暗色模式切换 | 按钮切换 dark class，全站配色跟随 | AC：切换后暗色生效、再切复原 | M |
 | T5 | E2E 用例补齐 T3 | 为表单写用例（过 R3 断言异源）+ 审查刷新（解锁 2026-01-01-fixture stale）+ `--apply` 生成 | AC：新用例挂 AC、审查 PASS、spec 生成、`生成物最新` 门绿 | M |
+| T6 | 内联脚本外置 | `site/index.html` 两段内联脚本抽到 `site/app.js`，行为与 testid 契约不变 | 无新增 AC；fast 0 FAIL + 独立审查 PASS | S |
 
 已知预期态 WARN（不修，记账）：
 - `validate_task_card card_absent`：无在途任务，首个任务执行即消；

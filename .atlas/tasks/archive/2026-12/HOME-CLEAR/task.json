@@ -1,0 +1,32 @@
+{
+  "id": "HOME-CLEAR",
+  "title": "需求工作单元 HOME-CLEAR",
+  "status": "completed",
+  "depends_on": [],
+  "affected_domains": [],
+  "acs": [],
+  "created_at": "2026-12-04",
+  "paths": [
+    "product/prd/home-prd.md",
+    "product/prd/prd.md",
+    "product/e2e/e2e-index.md",
+    "product/e2e/cases/home.md",
+    "site/index.html"
+  ],
+  "prediction_status": "not_ready",
+  "e2e_precondition": {
+    "status": "SKIP",
+    "reason": "任务卡未声明 AC，无法定位 E2E 适用面",
+    "acs": []
+  },
+  "structure_freshness": {
+    "status": "PASS",
+    "reason": "baseline ≡ HEAD（7f36d018dcd0）且无非豁免未暂存/未跟踪改动；已申报本地脏面豁免 1 条（structure.local_dirty_paths）：.pi/extensions/atlas/index.ts"
+  },
+  "governance_precondition": {
+    "incidents": [],
+    "docs": null,
+    "topology": null,
+    "receipt": null
+  }
+}
