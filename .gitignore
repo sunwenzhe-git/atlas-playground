@@ -4,3 +4,10 @@
 .atlas/*
 !.atlas/tasks/
 !.atlas/spec/
+
+# 字节码不入库（装配/运行生成）
+__pycache__/
+*.pyc
+
+# 装配生成物（源包 skills 的对齐拷贝，不入库）
+.agents/

@@ -6,7 +6,7 @@ paths:
 <!-- atlas:facts:begin -->
 # 验收靶场 · 代码导航（codebase tour）
 
-> atlas 结构基线蒸馏的**入口索引**——告诉 agent **去哪读**，不复制结构事实正文。基线 `e19918016f4ead2b7d19ae44d15847a84e607750`。
+> atlas 结构基线蒸馏的**入口索引**——告诉 agent **去哪读**，不复制结构事实正文。基线 `7f36d018dcd00e68e0ba771bfda0fbedf4941b24`。
 
 ## 项目概况
 
