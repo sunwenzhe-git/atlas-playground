@@ -1,0 +1,14 @@
+{
+  "id": "RECALL-T2",
+  "title": "Add top navigation to site/index.html with three visible anchor links whose href values are #section-one, #section-two, and #section-three. Add matching placeholder sections with those ids. Clicking each link must navigate to its section.",
+  "status": "in_progress",
+  "depends_on": [],
+  "affected_domains": [
+    "home"
+  ],
+  "acs": [],
+  "created_at": "2026-11-28",
+  "paths": [
+    "site/index.html"
+  ]
+}

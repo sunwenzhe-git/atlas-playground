@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>系统设置</title>
+<link rel="stylesheet" href="app.css"></head>
+<body><div class="sidebar-layout">
+<aside><b>靶场后台</b><br><a href="dashboard.html" data-testid="settings-nav-dashboard">仪表盘</a> · <a href="orders.html" data-testid="settings-nav-orders">订单</a> · <a href="users.html" data-testid="settings-nav-users">用户</a> · <a href="products.html" data-testid="settings-nav-products">商品</a> · <a href="reports.html" data-testid="settings-nav-reports">报表</a> · <a href="profile.html" data-testid="settings-nav-profile">资料</a> · <a href="#" data-testid="settings-nav-logout">退出</a></aside>
+<main><h2>系统设置</h2>
+  <form class="group">
+    <div class="fieldline"><label>SMTP 主机</label><input data-testid="settings-smtp-host" placeholder="smtp.example.com"></div>
+    <div class="fieldline"><label>端口</label><input data-testid="settings-smtp-port" placeholder="465"></div>
+    <div class="fieldline"><label>发件人</label><input data-testid="settings-smtp-sender" placeholder="no-reply@example.com"></div>
+  </form>
+  <button class="primary" data-testid="settings-save">保存设置</button>
+</main>
+</div></body></html>

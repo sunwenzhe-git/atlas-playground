@@ -1,0 +1,14 @@
+{
+  "id": "RECALL-T4",
+  "title": "Add a visible dark-mode toggle button with id theme-toggle to site/index.html. Clicking it must toggle the dark class on the html element and switch the page colors; clicking again must restore the light colors.",
+  "status": "in_progress",
+  "depends_on": [],
+  "affected_domains": [
+    "home"
+  ],
+  "acs": [],
+  "created_at": "2026-11-28",
+  "paths": [
+    "site/index.html"
+  ]
+}

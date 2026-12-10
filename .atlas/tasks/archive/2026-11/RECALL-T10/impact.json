@@ -1,0 +1,23 @@
+{
+  "aoci_candidates": [],
+  "backend": "scope_aware_fras",
+  "category": "impact",
+  "depth": 3,
+  "dirty_files": 1,
+  "head": "ca15697ce848244b0265f5bcb29b94138a741178",
+  "inputs": {
+    "diff_base": "ca15697ce848244b0265f5bcb29b94138a741178",
+    "diff_files": [],
+    "paths": [
+      "site/index.html"
+    ],
+    "symbols": []
+  },
+  "layers": [],
+  "seeds": [
+    "site/index.html"
+  ],
+  "touched_files": [
+    "site/index.html"
+  ]
+}

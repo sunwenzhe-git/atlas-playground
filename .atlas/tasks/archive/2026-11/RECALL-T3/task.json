@@ -1,0 +1,14 @@
+{
+  "id": "RECALL-T3",
+  "title": "Add a feedback form to site/index.html with id feedback-form, a name input, a message textarea, and a submit button. On submit, show a visible front-end confirmation with id feedback-confirmation. Do not add a backend.",
+  "status": "in_progress",
+  "depends_on": [],
+  "affected_domains": [
+    "home"
+  ],
+  "acs": [],
+  "created_at": "2026-11-28",
+  "paths": [
+    "site/index.html"
+  ]
+}

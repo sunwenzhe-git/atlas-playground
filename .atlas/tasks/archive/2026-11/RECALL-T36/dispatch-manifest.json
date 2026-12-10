@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T36",
+  "prediction_id": "842dede81a539e72",
+  "scope_paths": [
+    "site/app.js"
+  ],
+  "aoci_candidates_2hop": [],
+  "cold_files": [],
+  "injected": {
+    "spec_chars": 0
+  },
+  "domains": {
+    "declared": [
+      "shared"
+    ],
+    "union": [
+      "shared"
+    ]
+  },
+  "warnings": []
+}

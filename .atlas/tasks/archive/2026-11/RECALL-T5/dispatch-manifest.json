@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T5",
+  "prediction_id": "b86eee9476103834",
+  "scope_paths": [
+    "site/app.js"
+  ],
+  "aoci_candidates_2hop": [],
+  "cold_files": [],
+  "injected": {
+    "spec_chars": 0
+  },
+  "domains": {
+    "declared": [
+      "home"
+    ],
+    "union": [
+      "home"
+    ]
+  },
+  "warnings": []
+}

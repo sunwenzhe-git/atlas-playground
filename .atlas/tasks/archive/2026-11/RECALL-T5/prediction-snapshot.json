@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T5",
+  "created_at": "2026-11-28T23:35:27+08:00",
+  "paths": [
+    "site/app.js"
+  ],
+  "clean_proof": {
+    "status": "clean",
+    "head": "7156ab773a811cc0653cb1cefd85ab8148c29a05",
+    "tree": "4002dc155227aa8cc031b24e2084f3d7760358c8",
+    "dirty_files": [],
+    "excluded_paths": [
+      ".atlas/tasks/RECALL-T5/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T5/dispatch.md",
+      ".atlas/tasks/RECALL-T5/prd.md",
+      ".atlas/tasks/RECALL-T5/requirement-items.md",
+      ".atlas/tasks/RECALL-T5/task.json"
+    ],
+    "untracked_baseline": [
+      ".atlas/tasks/RECALL-T5/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T5/dispatch.md",
+      ".atlas/tasks/RECALL-T5/prd.md",
+      ".atlas/tasks/RECALL-T5/requirement-items.md",
+      ".atlas/tasks/RECALL-T5/task.json"
+    ],
+    "porcelain_sha256": "4b9a1a7dfcce5dc506a3770ab30552436a09b3b8652bcf8dc938cd96f75daccd"
+  },
+  "fras_snapshot": [
+    {
+      "path": ".atlas/spec/structure/current/home/cognition.fras",
+      "blob_sha": "25b202392d7a819a712aa840f02e3fb5222d9c42",
+      "bytes_ref": ".atlas/tasks/RECALL-T5/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    },
+    {
+      "path": ".atlas/spec/structure/global/cognition.fras",
+      "blob_sha": "1d6da55d5e44a9e62e8f5d0314c6eabf94840233",
+      "bytes_ref": ".atlas/tasks/RECALL-T5/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    }
+  ],
+  "fras_snapshot_digest": "4e5dac69f51b7ec8159a2b40971381700e4bd7914d15eae9b7ef80f4bbe29ff4",
+  "business_tree_digest": "14b11897af163068685acaa35f65fff8aa2ffd2f74391c06cb43aa830dc7d1cf",
+  "status": "ready",
+  "prediction_id": "b86eee9476103834",
+  "base_commit": "7156ab773a811cc0653cb1cefd85ab8148c29a05",
+  "tree": "4002dc155227aa8cc031b24e2084f3d7760358c8",
+  "prediction_head": "7156ab773a811cc0653cb1cefd85ab8148c29a05",
+  "frozen": true
+}

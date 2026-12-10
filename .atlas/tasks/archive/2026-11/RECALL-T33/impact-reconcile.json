@@ -1,0 +1,61 @@
+{
+  "actual_count": 2,
+  "actual_files": [
+    "site/feature.js",
+    "site/page.js"
+  ],
+  "closed_at": "2026-12-03T00:00:00+00:00",
+  "cross_domain_leak": [],
+  "diff_base": "0b9d9a0fe944681031f62e5bf979964c131ef6ef",
+  "excluded_files": [
+    ".atlas/tasks/RECALL-T33/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T33/dispatch-manifest.json",
+    ".atlas/tasks/RECALL-T33/dispatch.md",
+    ".atlas/tasks/RECALL-T33/impact.json",
+    ".atlas/tasks/RECALL-T33/impact.md",
+    ".atlas/tasks/RECALL-T33/prd.md",
+    ".atlas/tasks/RECALL-T33/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+    ".atlas/tasks/RECALL-T33/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+    ".atlas/tasks/RECALL-T33/prediction-snapshot.json",
+    ".atlas/tasks/RECALL-T33/requirement-items.md",
+    ".atlas/tasks/RECALL-T33/task.json"
+  ],
+  "exclusion_policy_sha256": "90f6a1ee1ce8a639d3859d98beb0cd80d00ade142dce5a4dbbd558b25fb6df5c",
+  "file_states": {
+    "site/feature.js": "known",
+    "site/page.js": "known"
+  },
+  "fras_row_stats": {
+    "invalid_rows": 0,
+    "related_valid_rows": 2,
+    "stale_rows": 0,
+    "valid_rows": 4
+  },
+  "head_now": "0b9d9a0fe944681031f62e5bf979964c131ef6ef",
+  "head_report": "0b9d9a0fe944681031f62e5bf979964c131ef6ef",
+  "impact": "/private/tmp/atlas-recall-36-manual-worktrees/RECALL-T33-base/.atlas/tasks/RECALL-T33/impact.json",
+  "miss": [],
+  "miss_cold": [],
+  "miss_invalid": [],
+  "miss_known": [],
+  "miss_stale": [],
+  "over": [],
+  "predicted_count": 2,
+  "predicted_digest": "b24a1c7f5d24ef5ff10436dc76bef7911e3fea441fc5e1357bd60c8237ab9495",
+  "prediction_id": "0e74849b4aae9ada",
+  "preexisting_untracked": [
+    ".atlas/tasks/RECALL-T33/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T33/dispatch.md",
+    ".atlas/tasks/RECALL-T33/prd.md",
+    ".atlas/tasks/RECALL-T33/requirement-items.md",
+    ".atlas/tasks/RECALL-T33/task.json"
+  ],
+  "schema_version": 2,
+  "skip_reason": [],
+  "status": "ok",
+  "task_id": "RECALL-T33",
+  "waiver": null,
+  "warns": [],
+  "weak_base": false,
+  "arm": "base"
+}

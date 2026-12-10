@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T4",
+  "created_at": "2026-11-28T23:34:30+08:00",
+  "paths": [
+    "site/index.html"
+  ],
+  "clean_proof": {
+    "status": "clean",
+    "head": "122a7ee4c8fd7ada413feef0623cf9623fe52253",
+    "tree": "b6e3521c7837ffa0446687219635d2fd2fa3714f",
+    "dirty_files": [],
+    "excluded_paths": [
+      ".atlas/tasks/RECALL-T4/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T4/dispatch.md",
+      ".atlas/tasks/RECALL-T4/prd.md",
+      ".atlas/tasks/RECALL-T4/requirement-items.md",
+      ".atlas/tasks/RECALL-T4/task.json"
+    ],
+    "untracked_baseline": [
+      ".atlas/tasks/RECALL-T4/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T4/dispatch.md",
+      ".atlas/tasks/RECALL-T4/prd.md",
+      ".atlas/tasks/RECALL-T4/requirement-items.md",
+      ".atlas/tasks/RECALL-T4/task.json"
+    ],
+    "porcelain_sha256": "800ae920719beab8c319c8d79c145001220bf5e68cbb477c74ff902d370de9c1"
+  },
+  "fras_snapshot": [
+    {
+      "path": ".atlas/spec/structure/current/home/cognition.fras",
+      "blob_sha": "25b202392d7a819a712aa840f02e3fb5222d9c42",
+      "bytes_ref": ".atlas/tasks/RECALL-T4/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    },
+    {
+      "path": ".atlas/spec/structure/global/cognition.fras",
+      "blob_sha": "1d6da55d5e44a9e62e8f5d0314c6eabf94840233",
+      "bytes_ref": ".atlas/tasks/RECALL-T4/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    }
+  ],
+  "fras_snapshot_digest": "5fdca9327344bbb2979222d7e15ce4c331cdc2133b69345293f7c19dae0ebbe2",
+  "business_tree_digest": "0d7ca696907a6d436602fb475a2fc8cc0179f776659b33dfcc985dbbd8ea980e",
+  "status": "ready",
+  "prediction_id": "c98580bbb0a73cfe",
+  "base_commit": "122a7ee4c8fd7ada413feef0623cf9623fe52253",
+  "tree": "b6e3521c7837ffa0446687219635d2fd2fa3714f",
+  "prediction_head": "122a7ee4c8fd7ada413feef0623cf9623fe52253",
+  "frozen": true
+}

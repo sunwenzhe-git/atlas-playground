@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>个人资料</title>
+<link rel="stylesheet" href="app.css"></head>
+<body><div class="sidebar-layout">
+<aside><b>靶场后台</b><br><a href="dashboard.html" data-testid="profile-nav-dashboard">仪表盘</a> · <a href="orders.html" data-testid="profile-nav-orders">订单</a> · <a href="users.html" data-testid="profile-nav-users">用户</a> · <a href="products.html" data-testid="profile-nav-products">商品</a> · <a href="reports.html" data-testid="profile-nav-reports">报表</a> · <a href="settings.html" data-testid="profile-nav-settings">设置</a> · <a href="#" data-testid="profile-nav-logout">退出</a></aside>
+<main><h2>个人资料</h2>
+  <div class="cards" style="grid-template-columns: 1fr;"><div class="card" data-testid="profile-avatar">头像占位 · sunwenzhe</div></div>
+  <form class="group">
+    <div class="fieldline"><label>昵称</label><input data-testid="profile-name"></div>
+    <div class="fieldline"><label>邮箱</label><input data-testid="profile-email"></div>
+  </form>
+  <button class="primary" data-testid="profile-save">保存资料</button>
+</main>
+</div></body></html>

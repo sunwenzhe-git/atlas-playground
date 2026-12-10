@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T21",
+  "created_at": "2026-11-28T23:51:18+08:00",
+  "paths": [
+    "site/feature.js"
+  ],
+  "clean_proof": {
+    "status": "clean",
+    "head": "77847a8ac4ddb388b0ba4c78a8f9ed8879a7aacf",
+    "tree": "c7525b71e2e85141bf95099726f4a71bd0e4e0e7",
+    "dirty_files": [],
+    "excluded_paths": [
+      ".atlas/tasks/RECALL-T21/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T21/dispatch.md",
+      ".atlas/tasks/RECALL-T21/prd.md",
+      ".atlas/tasks/RECALL-T21/requirement-items.md",
+      ".atlas/tasks/RECALL-T21/task.json"
+    ],
+    "untracked_baseline": [
+      ".atlas/tasks/RECALL-T21/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T21/dispatch.md",
+      ".atlas/tasks/RECALL-T21/prd.md",
+      ".atlas/tasks/RECALL-T21/requirement-items.md",
+      ".atlas/tasks/RECALL-T21/task.json"
+    ],
+    "porcelain_sha256": "94b26567da411a2ee68f44ac295df890f0ba9a3a869000566d43c7e404d5fd58"
+  },
+  "fras_snapshot": [
+    {
+      "path": ".atlas/spec/structure/current/home/cognition.fras",
+      "blob_sha": "25b202392d7a819a712aa840f02e3fb5222d9c42",
+      "bytes_ref": ".atlas/tasks/RECALL-T21/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    },
+    {
+      "path": ".atlas/spec/structure/global/cognition.fras",
+      "blob_sha": "1d6da55d5e44a9e62e8f5d0314c6eabf94840233",
+      "bytes_ref": ".atlas/tasks/RECALL-T21/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    }
+  ],
+  "fras_snapshot_digest": "359d29acfe65ed6ef68c1bd1ed390d500ce66b710d92e3cbf32fcfe30563d626",
+  "business_tree_digest": "e0ac6fb6e57d0b62a9ecdc2c5866250a476e81cad555fc4033a6fb1e3d59ada9",
+  "status": "ready",
+  "prediction_id": "fee80f4929e022ce",
+  "base_commit": "77847a8ac4ddb388b0ba4c78a8f9ed8879a7aacf",
+  "tree": "c7525b71e2e85141bf95099726f4a71bd0e4e0e7",
+  "prediction_head": "77847a8ac4ddb388b0ba4c78a8f9ed8879a7aacf",
+  "frozen": true
+}

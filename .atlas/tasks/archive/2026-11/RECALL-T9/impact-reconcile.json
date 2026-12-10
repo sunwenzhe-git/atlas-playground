@@ -1,0 +1,61 @@
+{
+  "actual_count": 2,
+  "actual_files": [
+    "site/feature.js",
+    "site/page.js"
+  ],
+  "closed_at": "2026-11-09T00:00:00+00:00",
+  "cross_domain_leak": [],
+  "diff_base": "b311e96f39d2132785ba60be666b7df5fba7a763",
+  "excluded_files": [
+    ".atlas/tasks/RECALL-T9/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T9/dispatch-manifest.json",
+    ".atlas/tasks/RECALL-T9/dispatch.md",
+    ".atlas/tasks/RECALL-T9/impact.json",
+    ".atlas/tasks/RECALL-T9/impact.md",
+    ".atlas/tasks/RECALL-T9/prd.md",
+    ".atlas/tasks/RECALL-T9/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+    ".atlas/tasks/RECALL-T9/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+    ".atlas/tasks/RECALL-T9/prediction-snapshot.json",
+    ".atlas/tasks/RECALL-T9/requirement-items.md",
+    ".atlas/tasks/RECALL-T9/task.json"
+  ],
+  "exclusion_policy_sha256": "90f6a1ee1ce8a639d3859d98beb0cd80d00ade142dce5a4dbbd558b25fb6df5c",
+  "file_states": {
+    "site/feature.js": "known",
+    "site/page.js": "known"
+  },
+  "fras_row_stats": {
+    "invalid_rows": 0,
+    "related_valid_rows": 2,
+    "stale_rows": 0,
+    "valid_rows": 4
+  },
+  "head_now": "b311e96f39d2132785ba60be666b7df5fba7a763",
+  "head_report": "b311e96f39d2132785ba60be666b7df5fba7a763",
+  "impact": "/private/tmp/atlas-recall-36-manual-worktrees/RECALL-T9-base/.atlas/tasks/RECALL-T9/impact.json",
+  "miss": [],
+  "miss_cold": [],
+  "miss_invalid": [],
+  "miss_known": [],
+  "miss_stale": [],
+  "over": [],
+  "predicted_count": 2,
+  "predicted_digest": "b24a1c7f5d24ef5ff10436dc76bef7911e3fea441fc5e1357bd60c8237ab9495",
+  "prediction_id": "4bbb57b4bf54747e",
+  "preexisting_untracked": [
+    ".atlas/tasks/RECALL-T9/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T9/dispatch.md",
+    ".atlas/tasks/RECALL-T9/prd.md",
+    ".atlas/tasks/RECALL-T9/requirement-items.md",
+    ".atlas/tasks/RECALL-T9/task.json"
+  ],
+  "schema_version": 2,
+  "skip_reason": [],
+  "status": "ok",
+  "task_id": "RECALL-T9",
+  "waiver": null,
+  "warns": [],
+  "weak_base": false,
+  "arm": "base"
+}

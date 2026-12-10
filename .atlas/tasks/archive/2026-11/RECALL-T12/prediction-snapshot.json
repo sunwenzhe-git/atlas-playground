@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "task_id": "RECALL-T12",
+  "created_at": "2026-11-28T23:42:36+08:00",
+  "paths": [
+    "site/app.js"
+  ],
+  "clean_proof": {
+    "status": "clean",
+    "head": "ddba84e85bbe698df7bd55d7b9bc98d84799e5e9",
+    "tree": "d339d39e3a7ba46d8e68d9643ef4846c1df7a838",
+    "dirty_files": [],
+    "excluded_paths": [
+      ".atlas/tasks/RECALL-T12/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T12/dispatch.md",
+      ".atlas/tasks/RECALL-T12/prd.md",
+      ".atlas/tasks/RECALL-T12/requirement-items.md",
+      ".atlas/tasks/RECALL-T12/task.json"
+    ],
+    "untracked_baseline": [
+      ".atlas/tasks/RECALL-T12/coverage-matrix.md",
+      ".atlas/tasks/RECALL-T12/dispatch.md",
+      ".atlas/tasks/RECALL-T12/prd.md",
+      ".atlas/tasks/RECALL-T12/requirement-items.md",
+      ".atlas/tasks/RECALL-T12/task.json"
+    ],
+    "porcelain_sha256": "a4f84a117d06d16d3101adb4c00c22670f68b548131dfdad6ff08abb50fae3ff"
+  },
+  "fras_snapshot": [
+    {
+      "path": ".atlas/spec/structure/current/home/cognition.fras",
+      "blob_sha": "25b202392d7a819a712aa840f02e3fb5222d9c42",
+      "bytes_ref": ".atlas/tasks/RECALL-T12/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    },
+    {
+      "path": ".atlas/spec/structure/global/cognition.fras",
+      "blob_sha": "1d6da55d5e44a9e62e8f5d0314c6eabf94840233",
+      "bytes_ref": ".atlas/tasks/RECALL-T12/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+      "last_change": "62f19f07065302e130c973212ac5b6f6d15bb258:1795869643"
+    }
+  ],
+  "fras_snapshot_digest": "a8eea8d013fe06d468985cafba1f9cc82f83b13080e3e1687aa9b919cdfe3b74",
+  "business_tree_digest": "73b2621126da6b66cbba9831a741c05066092a267d8b27966fef79d25b363338",
+  "status": "ready",
+  "prediction_id": "42280863d271542f",
+  "base_commit": "ddba84e85bbe698df7bd55d7b9bc98d84799e5e9",
+  "tree": "d339d39e3a7ba46d8e68d9643ef4846c1df7a838",
+  "prediction_head": "ddba84e85bbe698df7bd55d7b9bc98d84799e5e9",
+  "frozen": true
+}

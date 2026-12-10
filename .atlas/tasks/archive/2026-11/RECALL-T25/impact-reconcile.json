@@ -1,0 +1,59 @@
+{
+  "actual_count": 1,
+  "actual_files": [
+    "site/index.html"
+  ],
+  "closed_at": "2026-11-25T00:00:00+00:00",
+  "cross_domain_leak": [],
+  "diff_base": "417d27a0cddb63a6f38f9761ba997372d92f9bc3",
+  "excluded_files": [
+    ".atlas/tasks/RECALL-T25/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T25/dispatch-manifest.json",
+    ".atlas/tasks/RECALL-T25/dispatch.md",
+    ".atlas/tasks/RECALL-T25/impact.json",
+    ".atlas/tasks/RECALL-T25/impact.md",
+    ".atlas/tasks/RECALL-T25/prd.md",
+    ".atlas/tasks/RECALL-T25/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+    ".atlas/tasks/RECALL-T25/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+    ".atlas/tasks/RECALL-T25/prediction-snapshot.json",
+    ".atlas/tasks/RECALL-T25/requirement-items.md",
+    ".atlas/tasks/RECALL-T25/task.json"
+  ],
+  "exclusion_policy_sha256": "90f6a1ee1ce8a639d3859d98beb0cd80d00ade142dce5a4dbbd558b25fb6df5c",
+  "file_states": {
+    "site/index.html": "known"
+  },
+  "fras_row_stats": {
+    "invalid_rows": 0,
+    "related_valid_rows": 1,
+    "stale_rows": 0,
+    "valid_rows": 4
+  },
+  "head_now": "417d27a0cddb63a6f38f9761ba997372d92f9bc3",
+  "head_report": "417d27a0cddb63a6f38f9761ba997372d92f9bc3",
+  "impact": "/private/tmp/atlas-recall-36-manual-worktrees/RECALL-T25-base/.atlas/tasks/RECALL-T25/impact.json",
+  "miss": [],
+  "miss_cold": [],
+  "miss_invalid": [],
+  "miss_known": [],
+  "miss_stale": [],
+  "over": [],
+  "predicted_count": 1,
+  "predicted_digest": "09efdb44780955ffa432996b042f030a8a35f34c3c747e252be9ceb4d8fc4276",
+  "prediction_id": "de1b3e9b6a4bc669",
+  "preexisting_untracked": [
+    ".atlas/tasks/RECALL-T25/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T25/dispatch.md",
+    ".atlas/tasks/RECALL-T25/prd.md",
+    ".atlas/tasks/RECALL-T25/requirement-items.md",
+    ".atlas/tasks/RECALL-T25/task.json"
+  ],
+  "schema_version": 2,
+  "skip_reason": [],
+  "status": "ok",
+  "task_id": "RECALL-T25",
+  "waiver": null,
+  "warns": [],
+  "weak_base": false,
+  "arm": "base"
+}

@@ -1,0 +1,37 @@
+{
+  "aoci_candidates": [
+    "site/feature.js"
+  ],
+  "backend": "scope_aware_fras",
+  "category": "impact",
+  "depth": 3,
+  "dirty_files": 1,
+  "head": "7156ab773a811cc0653cb1cefd85ab8148c29a05",
+  "inputs": {
+    "diff_base": "7156ab773a811cc0653cb1cefd85ab8148c29a05",
+    "diff_files": [],
+    "paths": [
+      "site/app.js"
+    ],
+    "symbols": []
+  },
+  "layers": [
+    {
+      "files": [
+        "site/feature.js"
+      ],
+      "symbols": [
+        {
+          "name": "site/feature.js",
+          "path": "site/feature.js"
+        }
+      ]
+    }
+  ],
+  "seeds": [
+    "site/app.js"
+  ],
+  "touched_files": [
+    "site/app.js"
+  ]
+}

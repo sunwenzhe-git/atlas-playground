@@ -1,0 +1,14 @@
+{
+  "id": "RECALL-T19",
+  "title": "Add a visible section with id 'feature-19', heading 'Feature 19', and one paragraph describing this feature to site/index.html. Add a navigation link with href '#feature-19'. Keep existing content intact.",
+  "status": "in_progress",
+  "depends_on": [],
+  "affected_domains": [
+    "home"
+  ],
+  "acs": [],
+  "created_at": "2026-11-28",
+  "paths": [
+    "site/index.html"
+  ]
+}

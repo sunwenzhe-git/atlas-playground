@@ -1,0 +1,14 @@
+{
+  "id": "RECALL-T24",
+  "title": "Change the exported seed value in site/app.js from 1 to 24. Also update site/page.js so it contains the exact visible label 'seed:24' and exports it as pageLabel. Keep the existing module structure intact.",
+  "status": "in_progress",
+  "depends_on": [],
+  "affected_domains": [
+    "shared"
+  ],
+  "acs": [],
+  "created_at": "2026-11-28",
+  "paths": [
+    "site/app.js"
+  ]
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>订单列表</title>
+<link rel="stylesheet" href="app.css"></head>
+<body><div class="sidebar-layout">
+<aside><b>靶场后台</b><br><a href="dashboard.html" data-testid="orders-nav-dashboard">仪表盘</a> · <a href="users.html" data-testid="orders-nav-users">用户</a> · <a href="products.html" data-testid="orders-nav-products">商品</a> · <a href="reports.html" data-testid="orders-nav-reports">报表</a> · <a href="settings.html" data-testid="orders-nav-settings">设置</a> · <a href="profile.html" data-testid="orders-nav-profile">资料</a> · <a href="#" data-testid="orders-nav-logout">退出</a></aside>
+<main><h2>订单列表</h2>
+  <div class="filterbar">
+    <input data-testid="orders-filter-input" placeholder="搜订单号">
+    <select data-testid="orders-filter-status"><option>全部状态</option><option>已支付</option></select>
+    <button class="primary" data-testid="orders-filter-btn">查询</button>
+  </div>
+  <table data-testid="orders-table"><thead><tr><th>订单号</th><th>金额</th><th>状态</th></tr></thead>
+  <tbody>
+    <tr><td>SO-2026-1001</td><td>¥299.00</td><td>已支付</td></tr>
+    <tr><td>SO-2026-1002</td><td>¥1,280.00</td><td>待支付</td></tr>
+    <tr><td>SO-2026-1003</td><td>¥89.00</td><td>已发货</td></tr>
+    <tr><td>SO-2026-1004</td><td>¥456.00</td><td>已完成</td></tr>
+  </tbody></table>
+  <div class="pager"><button data-testid="orders-pager-prev">上一页</button><span data-testid="orders-pager-indicator">1 / 3</span><button data-testid="orders-pager-next">下一页</button></div>
+</main>
+</div></body></html>

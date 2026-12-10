@@ -1,0 +1,74 @@
+{
+  "actual_count": 2,
+  "actual_files": [
+    "site/app.js",
+    "site/page.js"
+  ],
+  "closed_at": "2026-11-24T00:00:00+00:00",
+  "cross_domain_leak": [
+    "site/app.js",
+    "site/page.js"
+  ],
+  "diff_base": "2732448e8d8464fd23cb13b6cc23aaf1d35cf768",
+  "excluded_files": [
+    ".atlas/tasks/RECALL-T24/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T24/dispatch-manifest.json",
+    ".atlas/tasks/RECALL-T24/dispatch.md",
+    ".atlas/tasks/RECALL-T24/impact.json",
+    ".atlas/tasks/RECALL-T24/impact.md",
+    ".atlas/tasks/RECALL-T24/prd.md",
+    ".atlas/tasks/RECALL-T24/prediction-fras/.atlas/spec/structure/current/home/cognition.fras",
+    ".atlas/tasks/RECALL-T24/prediction-fras/.atlas/spec/structure/global/cognition.fras",
+    ".atlas/tasks/RECALL-T24/prediction-snapshot.json",
+    ".atlas/tasks/RECALL-T24/requirement-items.md",
+    ".atlas/tasks/RECALL-T24/task.json"
+  ],
+  "exclusion_policy_sha256": "90f6a1ee1ce8a639d3859d98beb0cd80d00ade142dce5a4dbbd558b25fb6df5c",
+  "file_states": {
+    "site/app.js": "known",
+    "site/page.js": "known"
+  },
+  "fras_row_stats": {
+    "invalid_rows": 0,
+    "related_valid_rows": 2,
+    "stale_rows": 0,
+    "valid_rows": 4
+  },
+  "head_now": "2732448e8d8464fd23cb13b6cc23aaf1d35cf768",
+  "head_report": "2732448e8d8464fd23cb13b6cc23aaf1d35cf768",
+  "impact": "/private/tmp/atlas-recall-36-manual-worktrees/RECALL-T24-base/.atlas/tasks/RECALL-T24/impact.json",
+  "miss": [
+    "site/page.js"
+  ],
+  "miss_cold": [],
+  "miss_invalid": [],
+  "miss_known": [
+    "site/page.js"
+  ],
+  "miss_stale": [],
+  "over": [
+    "site/feature.js"
+  ],
+  "predicted_count": 2,
+  "predicted_digest": "d524c10e82521323e963f2cb6dbaffef0a8f113bf941f83095bcabf8f758d053",
+  "prediction_id": "9d8f0e5aaf923103",
+  "preexisting_untracked": [
+    ".atlas/tasks/RECALL-T24/coverage-matrix.md",
+    ".atlas/tasks/RECALL-T24/dispatch.md",
+    ".atlas/tasks/RECALL-T24/prd.md",
+    ".atlas/tasks/RECALL-T24/requirement-items.md",
+    ".atlas/tasks/RECALL-T24/task.json"
+  ],
+  "schema_version": 2,
+  "skip_reason": [],
+  "status": "warn",
+  "task_id": "RECALL-T24",
+  "waiver": null,
+  "warns": [
+    "漏报（实际改动在预测集外，逐文件）：\n  - site/page.js",
+    "多报（预测集未改，命中率分母，逐文件）：\n  - site/feature.js",
+    "hard_miss（known，shadow 观察，不升档）：site/page.js"
+  ],
+  "weak_base": false,
+  "arm": "base"
+}

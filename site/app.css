@@ -1,0 +1,33 @@
+/* 三版式共享样式（侧边栏 / 顶部导航 / 居中卡） */
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.5 system-ui, sans-serif; color: #1f2329; }
+.sidebar-layout { display: flex; min-height: 100vh; }
+.sidebar-layout aside { width: 180px; background: #f5f6f7; padding: 16px 12px; }
+.sidebar-layout aside a { display: block; padding: 6px 8px; color: #1f2329; text-decoration: none; border-radius: 4px; }
+.sidebar-layout aside a:hover, .sidebar-layout aside a.active { background: #e2e3e5; }
+.sidebar-layout main { flex: 1; padding: 20px 24px; }
+.topnav-layout header { display: flex; gap: 16px; align-items: center; padding: 10px 24px; background: #f5f6f7; }
+.topnav-layout header a { color: #1f2329; text-decoration: none; }
+.topnav-layout main { padding: 20px 24px; }
+.center-card { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+.center-card .card { width: 320px; border: 1px solid #e2e3e5; border-radius: 8px; padding: 24px; }
+.filterbar { display: flex; gap: 8px; margin-bottom: 12px; }
+input, textarea, select { padding: 6px 8px; border: 1px solid #d0d3d6; border-radius: 4px; }
+button { padding: 6px 14px; border: 1px solid #d0d3d6; border-radius: 4px; background: #fff; cursor: pointer; }
+button.primary { background: #3370ff; color: #fff; border-color: #3370ff; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid #f0f1f2; padding: 8px 10px; text-align: left; }
+.pager { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.cards .card { border: 1px solid #e2e3e5; border-radius: 8px; padding: 14px; }
+.kpis { display: flex; gap: 12px; margin-bottom: 16px; }
+.kpis .kpi { flex: 1; border: 1px solid #e2e3e5; border-radius: 8px; padding: 14px; }
+.kpis .kpi b { font-size: 22px; display: block; }
+.two-col { display: flex; gap: 24px; }
+.two-col .col { flex: 1; }
+.two-col .col h3 { margin-bottom: 8px; }
+.fieldline { margin-bottom: 10px; }
+.fieldline label { display: block; color: #646a73; margin-bottom: 4px; }
+.timeline { border-left: 2px solid #e2e3e5; padding-left: 14px; }
+.timeline li { margin-bottom: 10px; list-style: none; }
+form.group { border: 1px solid #e2e3e5; border-radius: 8px; padding: 16px; margin-bottom: 16px; max-width: 520px; }

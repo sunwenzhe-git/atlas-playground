@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>报表中心</title>
+<link rel="stylesheet" href="app.css"></head>
+<body><div class="topnav-layout">
+<header><b>靶场后台</b> <a href="dashboard.html" data-testid="reports-nav-dashboard">仪表盘</a> · <a href="orders.html" data-testid="reports-nav-orders">订单</a> · <a href="users.html" data-testid="reports-nav-users">用户</a> · <a href="products.html" data-testid="reports-nav-products">商品</a> · <a href="settings.html" data-testid="reports-nav-settings">设置</a> · <a href="profile.html" data-testid="reports-nav-profile">资料</a> · <a href="#" data-testid="reports-nav-logout">退出</a></header>
+<main><h2>报表中心</h2>
+  <div class="filterbar">
+    <select data-testid="reports-filter-range"><option>近 7 天</option><option>近 30 天</option></select>
+    <button class="primary" data-testid="reports-filter-btn">生成</button>
+  </div>
+  <table data-testid="reports-table"><thead><tr><th>日期</th><th>订单量</th><th>GMV</th></tr></thead>
+  <tbody>
+    <tr><td>2026-12-08</td><td>128</td><td>¥86,400</td></tr>
+    <tr><td>2026-12-07</td><td>117</td><td>¥79,120</td></tr>
+    <tr><td>2026-12-06</td><td>102</td><td>¥68,880</td></tr>
+  </tbody></table>
+  <div class="pager"><button data-testid="reports-pager-prev">上一页</button><span data-testid="reports-pager-indicator">1 / 3</span><button data-testid="reports-pager-next">下一页</button></div>
+</main>
+</div></body></html>

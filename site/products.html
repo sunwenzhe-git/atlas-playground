@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>商品列表</title>
+<link rel="stylesheet" href="app.css"></head>
+<body><div class="sidebar-layout">
+<aside><b>靶场后台</b><br><a href="dashboard.html" data-testid="products-nav-dashboard">仪表盘</a> · <a href="orders.html" data-testid="products-nav-orders">订单</a> · <a href="users.html" data-testid="products-nav-users">用户</a> · <a href="reports.html" data-testid="products-nav-reports">报表</a> · <a href="settings.html" data-testid="products-nav-settings">设置</a> · <a href="profile.html" data-testid="products-nav-profile">资料</a> · <a href="#" data-testid="products-nav-logout">退出</a></aside>
+<main><h2>商品列表</h2>
+  <div class="filterbar">
+    <select data-testid="products-filter-cat"><option>全部分类</option><option>数码</option></select>
+    <input data-testid="products-filter-input" placeholder="搜商品名">
+    <button class="primary" data-testid="products-filter-btn">筛选</button>
+  </div>
+  <div class="cards" data-testid="products-grid">
+    <div class="card">机械键盘 K870 · ¥399</div>
+    <div class="card">无线鼠标 M3 · ¥129</div>
+    <div class="card">显示器 27寸 · ¥1,299</div>
+    <div class="card">USB-C 扩展坞 · ¥249</div>
+    <div class="card">升降桌 · ¥1,899</div>
+    <div class="card">人体工学椅 · ¥999</div>
+  </div>
+  <div class="pager"><button data-testid="products-pager-prev">上一页</button><span data-testid="products-pager-indicator">1 / 3</span><button data-testid="products-pager-next">下一页</button></div>
+</main>
+</div></body></html>
