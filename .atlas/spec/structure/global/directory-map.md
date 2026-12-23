@@ -6,7 +6,7 @@
 | 路径 | 类型 | 职责（一句话） | 域 | 备注 |
 |---|---|---|---|---|
 | `site/index.html` | 页面源码 | 验收靶场单页入口（导航、标题/面板、反馈表单、暗色主题、页脚） | `home` | 纯静态 HTML + 内联脚本 |
-| `product/prd/` | 产品需求资产 | 全局 PRD 与 `home` 域需求规约 | `home` | Truth source |
+| `product/facts/` | 产品事实资产 | 全局事实与 `home` 域事实规约 | `home` | Truth source |
 | `product/e2e/` | E2E 资产 | E2E 用例索引与分片、Playwright 运行配置 | `home` | `runner: node-playwright` |
 | `docs/` | 设计文档 | 靶场实验设计与评估记录 | — | 非运行时 |
 | `scripts/` | 辅助脚本 | 靶场本地辅助脚本 | — | 非业务源码 |

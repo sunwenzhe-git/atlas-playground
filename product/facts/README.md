@@ -2,4 +2,4 @@
 
 | 域 | 域级文件 | 状态 |
 |---|---|---|
-| home | [home-prd.md](home-prd.md) | 已收口 |
+| home | [home-facts.md](home-facts.md) | 已收口 |

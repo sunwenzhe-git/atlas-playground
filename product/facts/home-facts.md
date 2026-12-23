@@ -1,5 +1,6 @@
 ---
 doc: prd-domain
+prd_schema: 2
 domain: home
 domain_name: 首页
 domain_code: HOME

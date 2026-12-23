@@ -21,4 +21,4 @@ paths:
 <!-- atlas:facts:end -->
 ## 使用口径
 
-本域承载验收靶场全部页面交互（标题 CTA、三段锚点导航、反馈表单前端确认、暗色主题切换、页脚版本），无后端服务依赖；新增或调整 DOM 交互须保持 `data-testid` 契约与 `product/prd/home-prd.md` 一致。
+本域承载验收靶场全部页面交互（标题 CTA、三段锚点导航、反馈表单前端确认、暗色主题切换、页脚版本），无后端服务依赖；新增或调整 DOM 交互须保持 `data-testid` 契约与 `product/facts/home-facts.md` 一致。
